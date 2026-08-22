@@ -124,31 +124,77 @@ const isFreshLiveMatch=(m)=>gatewayFresh() && isLive(m) && liveFreshnessBasis(m)
 const providerQuota=()=>{const q=Number(state.status?.quota_daily_remaining);return Number.isFinite(q)?q:null};
 const providerQuotaCritical=()=>providerQuota()!=null&&providerQuota()<=20;
 
+/* P11_0_5_9_RESILIENT_STATUS — status never depends on unrelated dashboard queries */
+const P11059_CACHE_KEY="matchintel-cache-p11059";
+const P11059_DATA_CACHE_MAX_MS=5*60*1000;
+const P11059_STATUS_CACHE_MAX_MS=90*1000;
+
 async function q(table, params=""){
-  const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`,{headers});
+  const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`,{headers,cache:"no-store"});
   if(!r.ok) throw new Error(`${table}: HTTP ${r.status}`);
   return r.json();
 }
-async function loadAll(){
+function p11059RecentStatus(s,max=P11059_STATUS_CACHE_MAX_MS){
+  const t=s?.last_sync_at?new Date(s.last_sync_at).getTime():0;
+  if(!Number.isFinite(t)||!t)return false;
+  const age=Date.now()-t;return age>=-FUTURE_TOLERANCE_MS&&age<=max;
+}
+function p11059RestoreCache(){
   try{
-    const [activeMatches,historyMatches,lifecycleRows,signals,events,status] = await Promise.all([
-      q("matchintel_match_lifecycle","select=*&lifecycle_state=eq.ATIVO&order=updated_at.desc&limit=1000"),
-      q("matchintel_match_lifecycle","select=*&lifecycle_state=in.(FINALIZADO,HISTORICO)&order=updated_at.desc&limit=160"),
-      q("matchintel_match_lifecycle_summary","select=*"),
-      q("matchintel_signals","select=*&order=created_at.desc&limit=200"),
-      q("matchintel_events","select=*&order=detected_at.desc&limit=300"),
-      q("matchintel_system_status","select=*&id=eq.main&limit=1")
-    ]);
-    const matches=canonicalizeClientMatches([...activeMatches,...historyMatches]);
-    state.lifecycleSummary=Object.fromEntries((lifecycleRows||[]).map(x=>[x.lifecycle_state,Number(x.match_count||0)]));
-    state.matches=matches; state.signals=dedupeSignals(signals); state.events=events; state.status=status[0]||null;
-    render();
-    localStorage.setItem("matchintel-cache", JSON.stringify({matches,signals:state.signals,events,status:state.status,at:Date.now()}));
+    // Purge the legacy cache because it could resurrect a day-old gateway status.
+    localStorage.removeItem("matchintel-cache");
+    const c=JSON.parse(localStorage.getItem(P11059_CACHE_KEY)||"null");
+    if(!c||!Number.isFinite(Number(c.at))||Date.now()-Number(c.at)>P11059_DATA_CACHE_MAX_MS)return;
+    state.matches=Array.isArray(c.matches)?c.matches:state.matches;
+    state.signals=Array.isArray(c.signals)?c.signals:state.signals;
+    state.events=Array.isArray(c.events)?c.events:state.events;
+    if(p11059RecentStatus(c.status))state.status=c.status;
+  }catch{try{localStorage.removeItem(P11059_CACHE_KEY)}catch{}}
+}
+function p11059SaveCache(){
+  try{localStorage.setItem(P11059_CACHE_KEY,JSON.stringify({matches:state.matches,signals:state.signals,events:state.events,status:p11059RecentStatus(state.status)?state.status:null,at:Date.now()}))}catch{}
+}
+async function loadStatusOnly({renderNow=true}={}){
+  try{
+    const rows=await q("matchintel_system_status","select=*&id=eq.main&limit=1");
+    state.status=rows[0]||null;
+    if(renderNow)render();
+    p11059SaveCache();
+    return true;
   }catch(err){
-    console.error(err);
-    const cache=JSON.parse(localStorage.getItem("matchintel-cache")||"null");
-    if(cache){state.matches=cache.matches||[];state.signals=cache.signals||[];state.events=cache.events||[];state.status=cache.status||null;render();}
+    console.error("matchintel_system_status",err);
+    // Never revive an old OFF/last_sync_at from legacy cache.
+    if(state.status&&!p11059RecentStatus(state.status,5*60*1000))state.status=null;
+    if(renderNow)render();
+    return false;
   }
+}
+async function loadAll(){
+  const jobs=[
+    q("matchintel_match_lifecycle","select=*&lifecycle_state=eq.ATIVO&order=updated_at.desc&limit=1000"),
+    q("matchintel_match_lifecycle","select=*&lifecycle_state=in.(FINALIZADO,HISTORICO)&order=updated_at.desc&limit=160"),
+    q("matchintel_match_lifecycle_summary","select=*"),
+    q("matchintel_signals","select=*&order=created_at.desc&limit=200"),
+    q("matchintel_events","select=*&order=detected_at.desc&limit=300"),
+    q("matchintel_system_status","select=*&id=eq.main&limit=1")
+  ];
+  const [activeR,historyR,lifecycleR,signalsR,eventsR,statusR]=await Promise.allSettled(jobs);
+  let changed=false;
+  if(activeR.status==="fulfilled"||historyR.status==="fulfilled"){
+    const currentActive=state.matches.filter(x=>String(x?.lifecycle_state||"").toUpperCase()==="ATIVO");
+    const currentHistory=state.matches.filter(x=>["FINALIZADO","HISTORICO"].includes(String(x?.lifecycle_state||"").toUpperCase()));
+    const active=activeR.status==="fulfilled"?activeR.value:currentActive;
+    const history=historyR.status==="fulfilled"?historyR.value:currentHistory;
+    state.matches=canonicalizeClientMatches([...active,...history]);changed=true;
+  }
+  if(lifecycleR.status==="fulfilled"){state.lifecycleSummary=Object.fromEntries((lifecycleR.value||[]).map(x=>[x.lifecycle_state,Number(x.match_count||0)]));changed=true}
+  if(signalsR.status==="fulfilled"){state.signals=dedupeSignals(signalsR.value||[]);changed=true}
+  if(eventsR.status==="fulfilled"){state.events=eventsR.value||[];changed=true}
+  if(statusR.status==="fulfilled"){state.status=statusR.value?.[0]||null;changed=true}
+  else{console.error("matchintel_system_status",statusR.reason);if(state.status&&!p11059RecentStatus(state.status,5*60*1000))state.status=null}
+  for(const [name,r] of [["active",activeR],["history",historyR],["lifecycle",lifecycleR],["signals",signalsR],["events",eventsR]])if(r.status==="rejected")console.error(`MatchIntel ${name} refresh parcial`,r.reason);
+  render();
+  if(changed)p11059SaveCache();
 }
 function signalTime(s){
   const raw=s.occurred_at||s.created_at;
@@ -602,10 +648,16 @@ if(localStorage.getItem("matchintel-p0-version")!==P0_VERSION){
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(console.error);
 }
+/* P11_0_5_9_MOBILE_WAKE_REFRESH */
+p11059RestoreCache();
 loadEvidence();
 loadAll();
 initPushUI();
 setInterval(loadAll,20000);
+setInterval(()=>loadStatusOnly({renderNow:true}),10000);
+window.addEventListener("online",()=>{loadStatusOnly({renderNow:true});loadAll()});
+window.addEventListener("focus",()=>loadStatusOnly({renderNow:true}));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){loadStatusOnly({renderNow:true});loadAll()}});
 
 /* P11_0_5_CANONICAL_CLOUD: lifecycle cloud dedup + provider-ID authority are enforced upstream. */
 
