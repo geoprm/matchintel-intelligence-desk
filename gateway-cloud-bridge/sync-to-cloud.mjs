@@ -3,8 +3,9 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-const VERSION="2.8-P11.0.5.4+P11.0.5.5";
+const VERSION="3.0-P14-DECISION-PIPELINE";
 const SIGNAL_TTL_MS=10*60*1000;
+const DECISION_TTL_MS=10*60*1000;
 const FUTURE_TOLERANCE_MS=2*60*1000;
 const here=path.dirname(fileURLToPath(import.meta.url));
 
@@ -105,6 +106,50 @@ function isoTime(raw){
   return d.toISOString();
 }
 function parseSourceTime(s){const raw=s.source_occurred_at??s.sourceOccurredAt??s.telegramDate??s.messageDate??s.sentAt??s.date??s.occurred_at??s.occurredAt??s.sourceTimestamp??s.timestamp??null;return isoTime(raw)}
+
+/* P14_DECISION_TRANSPORT */
+function decisionIso(d){return isoTime(d?.recordedAt??d?.timestamp??d?.at??d?.updatedAt??d?.updated_at??d?.createdAt??d?.created_at??null)}
+function decisionAgeMs(d){const x=decisionIso(d);return x?Date.now()-new Date(x).getTime():Number.POSITIVE_INFINITY}
+function freshDecision(d){const age=decisionAgeMs(d);return !!d&&age>=-FUTURE_TOLERANCE_MS&&age<=DECISION_TTL_MS}
+function decisionLevelRank(d){return ({NEUTRO:0,MONITORAR:1,FORTE:2,ELITE:3}[String(d?.level||d?.classification||'').toUpperCase()]??0)}
+function decisionExplanation(d){
+  const direct=text(d?.explanation,d?.why,d?.bestExplanation);if(direct)return direct;
+  const reasons=Array.isArray(d?.reasons)?d.reasons.filter(x=>typeof x==='string'&&x.trim()):[];
+  return reasons.length?reasons.slice(0,4).join(' · '):null;
+}
+function decisionRisks(d){return Array.isArray(d?.risks)?d.risks.filter(x=>typeof x==='string'&&x.trim()):[]}
+function matchIdToken(v){return String(v??'').trim().replace(/^api:/i,'')}
+function decisionMatchId(d){return matchIdToken(d?.matchId??d?.match_id??d?.resolvedMatchId??d?.providerMatchId??'')}
+function bestFreshDecision(rows=[]){
+  return rows.filter(freshDecision).sort((a,b)=>decisionLevelRank(b)-decisionLevelRank(a)||Number(b?.score||0)-Number(a?.score||0)||Number(b?.probability||0)-Number(a?.probability||0)||(new Date(decisionIso(b)||0)-new Date(decisionIso(a)||0)))[0]||null;
+}
+let decisionTransportStats={local:0,fresh:0,linked:0,embedded:0,cloudBest:0};
+function attachDecisionLedger(matches,root){
+  const rows=firstArray(root,['decisions','items','data']);decisionTransportStats.local=rows.length;
+  const fresh=rows.filter(freshDecision);decisionTransportStats.fresh=fresh.length;
+  const byId=new Map();
+  for(const d of fresh){const k=decisionMatchId(d);if(!k)continue;if(!byId.has(k))byId.set(k,[]);byId.get(k).push(d)}
+  let linked=0;
+  const out=matches.map(m=>{
+    if(String(m?.state||'').toUpperCase()!=='LIVE')return m;
+    if(m.best_probability!=null&&m.best_market){linked++;return m}
+    const id=matchIdToken(m?.provider_match_id||String(m?.match_key||'').replace(/^api:/,''));
+    const d=bestFreshDecision(byId.get(id)||[]);if(!d)return m;linked++;
+    const risks=[...(Array.isArray(m.risks)?m.risks:[]),...decisionRisks(d)];
+    const stats={...(m.stats||{}),_matchintel:{...(m.stats?._matchintel||{}),decisionSource:'DECISION_LEDGER',decisionRecordedAt:decisionIso(d),decisionMarketId:text(d.market),decisionMarketLabel:text(d.marketLabel),decisionScore:num(d.score),decisionCompleteness:num(d.completeness),decisionAgreement:num(d.agreement)}};
+    return {...m,
+      data_quality:Math.max(Number(m.data_quality||0),Number(d.quality||0))||m.data_quality||0,
+      independent_sources:Math.max(Number(m.independent_sources||0),Number(d.sources||0))||m.independent_sources||0,
+      best_market:text(m.best_market,d.marketLabel,d.market),
+      best_level:text(m.best_level,d.level,d.classification),
+      best_probability:m.best_probability!=null?m.best_probability:num(d.probability),
+      best_explanation:text(m.best_explanation,decisionExplanation(d)),
+      risks:[...new Set(risks.map(String))],stats
+    };
+  });
+  decisionTransportStats.linked=linked;decisionTransportStats.cloudBest=out.filter(x=>x.best_probability!=null&&x.best_market).length;return out;
+}
+
 function signalMatchKey(s){const explicit=text(s.match_key,s.matchKey,s.cloudMatchKey,s.match?.key);if(explicit)return explicit;const id=s.resolvedMatchId??s.matchId??s.match_id??null;return id!==null&&id!==undefined&&String(id).trim()?`api:${String(id).trim()}`:null}
 function extractUrls(s){const values=[s.bookmaker_url,s.bookmakerUrl,s.bet365_url,s.bet365Url,s.bet365Link,s.betano_url,s.betanoUrl,s.betanoLink,s.game_link,s.gameLink,s.link,s.url,s.raw_url,s.rawUrl,s.linkPreviewUrl,s.text,s.message,s.summary,s.text_summary,s.caption,s.rawText,...(Array.isArray(s.urls)?s.urls:[])].filter(v=>typeof v==="string");const urls=[];for(const v of values){if(/^https?:\/\//i.test(v.trim()))urls.push(v.trim());for(const m of v.matchAll(/https?:\/\/[^\s<>"')\]]+/gi))urls.push(m[0].replace(/[.,;!?]+$/, ""))}return [...new Set(urls)]}
 function allowedBookmakerUrl(s){const kind=`${s.provider_family||s.providerFamily||s.family||s.provider||""} ${s.provider_name||s.providerName||s.chatName||s.source||""}`.toLowerCase();const mafia=kind.includes("mafia")||kind.includes("máfia");const betzord=kind.includes("betzord");for(const raw of extractUrls(s)){try{const u=new URL(raw);if(u.protocol!=="https:")continue;const h=u.hostname.toLowerCase();if(mafia&&(h==="bet365.bet.br"||h.endsWith(".bet365.bet.br")||h==="bet365.com"||h.endsWith(".bet365.com")))return{bookmaker:"BET365",bookmaker_url:u.href};if(betzord&&(h==="betano.bet.br"||h.endsWith(".betano.bet.br")||h==="betanobr.com"||h.endsWith(".betanobr.com")))return{bookmaker:"BETANO",bookmaker_url:u.href}}catch{}}if(betzord)return{bookmaker:"BETANO",bookmaker_url:"https://www.betano.bet.br/"};if(mafia)return{bookmaker:"BET365",bookmaker_url:null};return{bookmaker:null,bookmaker_url:null}}
@@ -168,45 +213,51 @@ function canonicalProviderId(raw,m){
 }
 function canonicalProviderMatchKey(providerId){return providerId?`api:${providerId}`:null}
 function normalizeMatch(m){
-  const home=extractHome(m),away=extractAway(m);if(!home||!away)return null;
-  const providerRaw=m.provider_match_id??m.fixture?.id??m.id??m.matchId??null;
-  const providerId=canonicalProviderId(providerRaw,m);
-  const decision=m.bestDecision||m.decision||m.opportunity||m.shadowDecision||{};
-  const sourceState=rawState(m),phaseValue=explicitPhase(m,sourceState),phaseLive=phaseSaysLive(m,sourceState);
-  const mappedState=mapState(sourceState),state=phaseLive?"LIVE":mappedState,sched=scheduledAt(m);
+  const snapshot=(m?.matchSnapshot&&looksLikeMatch(m.matchSnapshot))?m.matchSnapshot:m;
+  const home=extractHome(snapshot)||extractHome(m),away=extractAway(snapshot)||extractAway(m);if(!home||!away)return null;
+  const providerRaw=snapshot.provider_match_id??snapshot.fixture?.id??snapshot.id??snapshot.matchId??m.provider_match_id??m.matchId??null;
+  const providerId=canonicalProviderId(providerRaw,snapshot);
+  const embedded=m.bestDecision||m.decision||m.opportunity||m.shadowDecision||m.matchintel||snapshot.bestDecision||snapshot.decision||snapshot.opportunity||snapshot.shadowDecision||snapshot.matchintel||{};
+  const decision=freshDecision(embedded)?embedded:{};
+  if(decision===embedded&&freshDecision(decision)&&Object.keys(decision).length)decisionTransportStats.embedded++;
+  const sourceState=rawState(snapshot)||rawState(m),phaseValue=explicitPhase(snapshot,sourceState),phaseLive=phaseSaysLive(snapshot,sourceState);
+  const mappedState=mapState(sourceState),state=phaseLive?"LIVE":mappedState,sched=scheduledAt(snapshot)||scheduledAt(m);
   const providerLive=phaseLive||liveLikeState(mappedState,phaseValue);
-  const nowIso=new Date().toISOString(),providerFetchedAt=latestProviderFetchedAt(m,{strictLive:providerLive});
-  const baseStats=m.stats||m.statistics||m.liveStats||{};
+  const nowIso=new Date().toISOString(),providerFetchedAt=latestProviderFetchedAt(snapshot,{strictLive:providerLive});
+  const baseStats=snapshot.stats||snapshot.statistics||snapshot.liveStats||m.stats||m.statistics||m.liveStats||{};
   const baseObj=(baseStats&&typeof baseStats==="object"&&!Array.isArray(baseStats)?baseStats:{});
   const canonicalKey=canonicalProviderMatchKey(providerId);
-  const incomingKey=text(m.match_key,m.matchKey,m.key);
-  const stats={...baseObj,_matchintel:{...(baseObj._matchintel||{}),scheduledAt:sched,sourceState,discoveredBy:"bridge-p11052",marketIntel:m.marketIntel||baseObj?._matchintel?.marketIntel||null,bridgeSyncedAt:nowIso,providerFetchedAt:providerFetchedAt,freshnessBasis:providerLive?(providerFetchedAt?"PROVIDER":"PROVIDER_MISSING"):"BRIDGE",livePhaseAuthority:phaseLive,canonicalIdentity:providerId!=null?"PROVIDER_ID":"ALIAS",incomingMatchKey:incomingKey,canonicalMatchKey:canonicalKey}};
+  const incomingKey=text(snapshot.match_key,snapshot.matchKey,m.match_key,m.matchKey,m.key);
+  const decisionAt=decisionIso(decision);
+  const stats={...baseObj,_matchintel:{...(baseObj._matchintel||{}),scheduledAt:sched,sourceState,discoveredBy:"bridge-p14-decision-pipeline",marketIntel:snapshot.marketIntel||m.marketIntel||baseObj?._matchintel?.marketIntel||null,bridgeSyncedAt:nowIso,providerFetchedAt:providerFetchedAt,freshnessBasis:providerLive?(providerFetchedAt?"PROVIDER":"PROVIDER_MISSING"):"BRIDGE",livePhaseAuthority:phaseLive,canonicalIdentity:providerId!=null?"PROVIDER_ID":"ALIAS",incomingMatchKey:incomingKey,canonicalMatchKey:canonicalKey,decisionSource:Object.keys(decision).length?(m.matchintel?'RADAR_MATCHINTEL':'EMBEDDED'):null,decisionRecordedAt:decisionAt,decisionMarketId:text(decision.market),decisionMarketLabel:text(decision.marketLabel),decisionScore:num(decision.score),decisionCompleteness:num(decision.completeness),decisionAgreement:num(decision.agreement)}};
   const truthfulUpdatedAt=providerLive?(providerFetchedAt||"1970-01-01T00:00:00.000Z"):nowIso;
+  const sourceMatrix=snapshot.source_matrix||snapshot.sourceMatrix||m.source_matrix||m.sourceMatrix||{};
+  const risks=[...(Array.isArray(snapshot.risks)?snapshot.risks:[]),...(Array.isArray(m.risks)?m.risks:[]),...decisionRisks(decision)];
   return{
     match_key:canonicalKey||text(incomingKey,`${home}::${away}`.toLowerCase().replace(/\s+/g,"_")),
     provider_match_id:providerId,
     home,away,
-    competition:text(m.competition,m.league?.name,m.tournament?.name,m.fixture?.league?.name,typeof m.league==="string"?m.league:null),
+    competition:text(snapshot.competition,snapshot.league?.name,snapshot.tournament?.name,snapshot.fixture?.league?.name,typeof snapshot.league==="string"?snapshot.league:null,m.competition,typeof m.league==="string"?m.league:null),
     state,
-    radar_state:text(m.radar_state,m.radarState,m.focusState,m.adaptiveFocus?.state,m.trackingState,!["LIVE","PRELIVE","FINISHED"].includes(String(sourceState||"").toUpperCase())?sourceState:null,state==="PRELIVE"?"PRE-LIVE RADAR":null),
-    minute:num(m.minute,m.elapsed,m.status?.elapsed,m.clock?.minute,m.fixture?.status?.elapsed),
+    radar_state:text(m.radar_state,m.radarState,m.state,snapshot.radar_state,snapshot.radarState,snapshot.focusState,snapshot.adaptiveFocus?.state,snapshot.trackingState,!['LIVE','PRELIVE','FINISHED'].includes(String(sourceState||'').toUpperCase())?sourceState:null,state==="PRELIVE"?"PRE-LIVE RADAR":null),
+    minute:num(snapshot.minute,snapshot.elapsed,snapshot.status?.elapsed,snapshot.clock?.minute,snapshot.fixture?.status?.elapsed,m.minute),
     phase:phaseValue,
-    home_score:num(m.home_score,m.homeScore,m.score?.home,m.goals?.home,m.fixture?.goals?.home),
-    away_score:num(m.away_score,m.awayScore,m.score?.away,m.goals?.away,m.fixture?.goals?.away),
-    data_quality:num(m.data_quality,m.dataQuality,m.quality,m.dqi,m.DQI),
-    independent_sources:num(m.independent_sources,m.independentSources,m.sourceMatrix?.independentSportsSources,m.sourceMatrix?.independentSources)||0,
-    source_matrix_state:text(m.source_matrix_state,m.sourceMatrixState,m.sourceMatrix?.state),
-    conflicts:num(m.conflicts,m.sourceMatrix?.conflicts)||0,
-    best_market:text(m.best_market,decision.market,decision.bestMarket,m.market),
-    best_level:text(m.best_level,decision.level,decision.classification,m.level),
-    best_probability:num(m.best_probability,decision.probability,decision.score,m.probability),
-    best_explanation:text(m.best_explanation,decision.explanation,decision.why,m.explanation),
-    priority:num(m.priority,m.adaptiveFocus?.priority,m.candidateScore),
-    refresh_seconds:num(m.refresh_seconds,m.adaptiveFocus?.refreshSeconds),
-    origin:text(m.origin,m.source,"gateway-autonomous"),
+    home_score:num(snapshot.home_score,snapshot.homeScore,snapshot.score?.home,snapshot.goals?.home,snapshot.fixture?.goals?.home,m.home_score,m.homeScore),
+    away_score:num(snapshot.away_score,snapshot.awayScore,snapshot.score?.away,snapshot.goals?.away,snapshot.fixture?.goals?.away,m.away_score,m.awayScore),
+    data_quality:num(snapshot.data_quality,snapshot.dataQuality,snapshot.quality,snapshot.dqi,snapshot.DQI,m.data_quality,m.dataQuality,m.quality,m.dqi,m.DQI),
+    independent_sources:num(snapshot.independent_sources,snapshot.independentSources,sourceMatrix?.independentSportsSources,sourceMatrix?.independentSources,m.independent_sources,m.independentSources)||0,
+    source_matrix_state:text(snapshot.source_matrix_state,snapshot.sourceMatrixState,sourceMatrix?.state,m.source_matrix_state,m.sourceMatrixState),
+    conflicts:num(snapshot.conflicts,sourceMatrix?.conflicts,m.conflicts)||0,
+    best_market:text(snapshot.best_market,m.best_market,decision.marketLabel,decision.market,decision.bestMarket,snapshot.market,m.market),
+    best_level:text(snapshot.best_level,m.best_level,decision.level,decision.classification,snapshot.level,m.level),
+    best_probability:num(snapshot.best_probability,m.best_probability,decision.probability,snapshot.probability,m.probability),
+    best_explanation:text(snapshot.best_explanation,m.best_explanation,decisionExplanation(decision)),
+    priority:num(m.priority,m.analysisPriority,snapshot.priority,snapshot.adaptiveFocus?.priority,snapshot.candidateScore),
+    refresh_seconds:num(snapshot.refresh_seconds,snapshot.adaptiveFocus?.refreshSeconds,m.refresh_seconds),
+    origin:text(snapshot.origin,m.origin,snapshot.source,m.source,"gateway-autonomous"),
     stats,
-    source_matrix:m.source_matrix||m.sourceMatrix||{},
-    risks:Array.isArray(m.risks||decision.risks)?(m.risks||decision.risks):[],
+    source_matrix:sourceMatrix,
+    risks:[...new Set(risks.map(String))],
     updated_at:truthfulUpdatedAt
   }
 }
@@ -226,11 +277,24 @@ function sameFixture(a,b){
   if(tb==null)return false;
   return Math.abs(ta-tb)<=6*60*60*1000;
 }
+function mergeDecisionFields(primary,secondary){
+  const out={...primary};
+  for(const k of ["best_market","best_level","best_explanation"])if(!out[k]&&secondary?.[k])out[k]=secondary[k];
+  if(out.best_probability==null&&secondary?.best_probability!=null)out.best_probability=secondary.best_probability;
+  out.data_quality=Math.max(Number(out.data_quality||0),Number(secondary?.data_quality||0))||out.data_quality||secondary?.data_quality||0;
+  out.independent_sources=Math.max(Number(out.independent_sources||0),Number(secondary?.independent_sources||0))||out.independent_sources||secondary?.independent_sources||0;
+  out.priority=Math.max(Number(out.priority||0),Number(secondary?.priority||0))||out.priority||secondary?.priority||0;
+  const risks=[...(Array.isArray(out.risks)?out.risks:[]),...(Array.isArray(secondary?.risks)?secondary.risks:[])];out.risks=[...new Set(risks.map(String))];
+  const pm=out.stats?._matchintel||{},sm=secondary?.stats?._matchintel||{};
+  out.stats={...(secondary?.stats||{}),...(out.stats||{}),_matchintel:{...sm,...pm,decisionSource:pm.decisionSource||sm.decisionSource||null,decisionRecordedAt:pm.decisionRecordedAt||sm.decisionRecordedAt||null,decisionMarketId:pm.decisionMarketId||sm.decisionMarketId||null,decisionMarketLabel:pm.decisionMarketLabel||sm.decisionMarketLabel||null,decisionScore:pm.decisionScore??sm.decisionScore??null,decisionCompleteness:pm.decisionCompleteness??sm.decisionCompleteness??null,decisionAgreement:pm.decisionAgreement??sm.decisionAgreement??null}};
+  return out;
+}
 function betterRow(a,b){
   const pa=Number(a?.priority||0),pb=Number(b?.priority||0);
   const da=Number(a?.data_quality||0),db=Number(b?.data_quality||0);
   const ta=new Date(a?.updated_at||0).getTime()||0,tb=new Date(b?.updated_at||0).getTime()||0;
-  return pb>pa||db>da||tb>ta?b:a;
+  const winner=pb>pa||db>da||tb>ta?b:a,loser=winner===b?a:b;
+  return mergeDecisionFields(winner,loser);
 }
 function mergeAliasIntoOfficial(official,alias){
   const out={...official};
@@ -320,15 +384,17 @@ function normalizeEvent(e){const event_type=text(e.event_type,e.eventType,e.type
 
 const discoveryRoutes=["/radar","/matches","/match-sessions","/sessions","/prelive","/live","/focus","/scanner","/auto-scan"];
 async function tick(){
+  decisionTransportStats={local:0,fresh:0,linked:0,embedded:0,cloudBest:0};
   const routes=await Promise.all(discoveryRoutes.map(async route=>[route,await getJson(route)]));
   const routeMap=Object.fromEntries(routes);
-  const [signalsR,statusR,eventsR,p3R,ticketsR,valueR,performanceR,backtestR,historyR,quotaR,linksR,quotaTruthR]=await Promise.all([getJson("/signals"),getJson("/status"),getJson("/events"),getJson("/p3-status"),getJson("/daily-tickets"),getJson("/value-board"),getJson("/performance"),getJson("/backtest"),getJson("/history-status"),getJson("/quota-audit?limit=250"),getJson("/telegram-links?limit=250"),getJson("/quota-truth")]);
+  const [signalsR,statusR,eventsR,p3R,ticketsR,valueR,performanceR,backtestR,historyR,quotaR,linksR,quotaTruthR,decisionsR]=await Promise.all([getJson("/signals"),getJson("/status"),getJson("/events"),getJson("/p3-status"),getJson("/daily-tickets"),getJson("/value-board"),getJson("/performance"),getJson("/backtest"),getJson("/history-status"),getJson("/quota-audit?limit=250"),getJson("/telegram-links?limit=250"),getJson("/quota-truth"),getJson("/decisions?limit=300")]);
   const radar=routeMap["/radar"];
   if(!radar&&!statusR&&!routes.some(([,v])=>v)){console.log(new Date().toLocaleTimeString(),"Gateway indisponivel; aguardando...");return}
 
   const matchCandidates=[];const sourceCounts={};
   for(const [route,payload] of routes){if(!payload)continue;const found=deepMatches(payload);sourceCounts[route]=found.length;matchCandidates.push(...found)}
-  const matches=mergePreliveCache(dedupeMatches(matchCandidates));
+  let matches=mergePreliveCache(dedupeMatches(matchCandidates));
+  matches=attachDecisionLedger(matches,decisionsR);
   const signalsRaw=[...deepSignalArrays(radar),...firstArray(signalsR,["signals","items","data"])];
   const eventsRaw=[...firstArray(radar,["events","timeline"]),...firstArray(eventsR,["events","items","data"])];
   const currentFps=new Set(signalsRaw.map(sigFingerprint));retireAbsentSignals(currentFps);
@@ -343,7 +409,7 @@ async function tick(){
   const provider=text(statusR?.api_provider,statusR?.apiProvider,radar?.apiProvider,"API-Football");
   const prelive=matches.filter(m=>m.state==="PRELIVE").length,live=matches.filter(m=>m.state==="LIVE").length;
   const preliveCached=matches.filter(m=>m?.stats?._matchintel?.scheduleCache).length;
-  const status={id:"main",gateway_online:true,telegram_connected:telegramEvidence,auto_scan_active:scanFlag===null?(matches.length>0):scanFlag,shadow_mode:Boolean(statusR?.shadow_mode??statusR?.shadowMode??radar?.shadowMode??true),api_provider:provider,quota_daily_remaining:num(statusR?.quota_daily_remaining,statusR?.quotaDailyRemaining,radar?.quotaDailyRemaining),independent_sources:num(statusR?.independent_sources,statusR?.independentSources,radar?.independentSources)||0,last_sync_at:new Date().toISOString(),version:`${text(statusR?.version,radar?.version,"gateway")}|bridge-${VERSION}`};
+  const status={id:"main",gateway_online:Boolean(statusR),telegram_connected:telegramEvidence,auto_scan_active:scanFlag===null?(matches.length>0):scanFlag,shadow_mode:Boolean(statusR?.shadow_mode??statusR?.shadowMode??radar?.shadowMode??true),api_provider:provider,quota_daily_remaining:num(statusR?.quota_daily_remaining,statusR?.quotaDailyRemaining,radar?.quotaDailyRemaining),independent_sources:num(statusR?.independent_sources,statusR?.independentSources,radar?.independentSources)||0,last_sync_at:new Date().toISOString(),version:`${text(statusR?.version,radar?.version,"gateway")}|bridge-${VERSION}`};
 
   const r=await fetch(ingestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({matches,events,signals,status}),signal:AbortSignal.timeout(12000)});
   const raw=await r.text();if(!r.ok)throw new Error(`Cloud ${r.status}: ${raw}`);
@@ -409,12 +475,13 @@ async function tick(){
   const liveRows=matches.filter(m=>liveLikeState(m.state,m.phase)),liveMissing=liveRows.filter(m=>!m?.stats?._matchintel?.providerFetchedAt).length,liveBridge=liveRows.filter(m=>m?.stats?._matchintel?.freshnessBasis==="BRIDGE").length;
   console.log("  live freshness ->",`live=${liveRows.length} provider_missing=${liveMissing} bridge_basis=${liveBridge}`);
   console.log("  operational feed ->",`prelive=${prelive} cached=${preliveCached} quota=${status.quota_daily_remaining??"?"} mode=${quotaTruthR?.mode|| (Number(status.quota_daily_remaining)<=20?"PAUSED_QUOTA":"ACTIVE")}`);
+  console.log("  decision pipeline ->",`local=${decisionTransportStats.local} fresh=${decisionTransportStats.fresh} embedded=${decisionTransportStats.embedded} linked=${decisionTransportStats.linked} cloud_best=${decisionTransportStats.cloudBest}`);
   if(quotaTruthR)console.log("  quota truth ->",`today=${quotaTruthR.current_utc_day} header_today=${quotaTruthR.provider_header_today?"YES":"NO"} limit=${quotaTruthR.provider?.dailyLimit??"?"} remaining=${quotaTruthR.provider?.remainingDaily??"?"} requests_logged=${quotaTruthR.audit?.requests||0}`);
   if(linkRows.length)console.log("  telegram links ->",`local=${linkRows.length} forwarded_new=${newLinks.length}`);
 }
 function deepSignalArrays(root){if(!root||typeof root!=="object")return[];const out=[];const visited=new Set();function walk(v,d){if(v===null||v===undefined||d>5||typeof v!=="object")return;if(visited.has(v))return;visited.add(v);if(Array.isArray(v)){for(const x of v)walk(x,d+1);return}for(const [k,x] of Object.entries(v)){if(/signal|telegram/i.test(k)&&Array.isArray(x))out.push(...x);else walk(x,d+1)}}walk(root,0);return out}
 
-console.log(`MatchIntel Cloud Bridge v${VERSION} ativo | P11.0.5.4 QUOTA TRUTH + P11.0.5.5 TELEGRAM LINK INTELLIGENCE | intervalo ${every/1000}s`);
-console.log("P11.0.5.4/5.5: quota real e auditada por request; slate diario cacheado; links Chat Mafia entram em discovery; Resenhas Bet tem peso zero como confirmacao.");
+console.log(`MatchIntel Cloud Bridge v${VERSION} ativo | P14 DECISION PIPELINE + P11 LIVE TRUTH | intervalo ${every/1000}s`);
+console.log("P14: decisões do Radar/Decision Ledger são transportadas sem renovar freshness; probabilidade nunca usa decision.score como substituto.");
 tick().catch(e=>console.error("sync:",e.message));
 setInterval(()=>tick().catch(e=>console.error("sync:",e.message)),every);

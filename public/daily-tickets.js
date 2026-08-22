@@ -32,6 +32,9 @@ function card(t){
   const base=Number(t?.metadata?.history?.fixtures??t?.metadata?.historyFixtures??0);
   const minBase=80;
   const basePct=Math.max(0,Math.min(100,base/minBase*100));
+  /* P14_TICKET_DEPTH_TRUTH */
+  const depthDays=Number(t?.metadata?.history?.backfilledDays??t?.metadata?.history?.backfilled_days??0);
+  const depthPct=Math.max(0,Math.min(100,depthDays/35*100));
   /* P5_TICKET_SETTLEMENT_UI */
   const settled=t.status==='SETTLED';
   const resultLabel=settled?(t.result==='WON'?'GREEN':t.result==='LOST'?'RED':(t.result||'SETTLED')):null;
@@ -44,10 +47,12 @@ function card(t){
   }).join(''):'';
   const waitingText=base<minBase
     ?`Base histórica ${base}/${minBase}. O motor libera este perfil automaticamente quando houver amostra e qualidade suficientes.`
-    :'Base mínima atingida. O motor está procurando combinações que também respeitem probabilidade, qualidade e faixa de odd deste perfil.';
+    :`Base bruta ${base} jogos. Profundidade histórica formal: ${depthDays}/35 dias. Cada seleção ainda precisa fechar amostra da liga + dos dois times, probabilidade, qualidade e faixa de odd; o MatchIntel não força pernas só para preencher bilhete.`;
+  const warmupPct=base<minBase?basePct:depthPct;
+  const warmupLabel=base<minBase?`${base}/${minBase} fixtures mínimos`:`${depthDays}/35 dias de profundidade histórica`;
   const info=ready
     ?`<div class="ticket-kpis"><div><small>${oddsLabel}</small><b>${odd(oddsValue)}</b></div><div><small>Prob. combinada</small><b>${pct(t.combined_probability)}</b></div><div><small>Odd mín. valor</small><b>${odd(t.min_value_odds)}</b></div></div><ol class="ticket-legs">${legs}</ol>`
-    :`<div class="ticket-warmup"><p class="ticket-wait">${esc(waitingText)}</p><div class="ticket-progress"><i style="width:${basePct}%"></i></div><small>${base}/${minBase} fixtures mínimos · SHADOW</small></div>`;
+    :`<div class="ticket-warmup"><p class="ticket-wait">${esc(waitingText)}</p><div class="ticket-progress"><i style="width:${warmupPct}%"></i></div><small>${esc(warmupLabel)} · SHADOW</small></div>`;
   const resultBanner=settled?`<div class="ticket-result ${t.result==='WON'?'won':'lost'}">${t.result==='WON'?'Bilhete bateu':'Bilhete não bateu'}${t.hits!=null&&t.legs!=null?` · ${t.hits}/${t.legs} pernas`:''}</div>`:'';
   const footMiddle=ready?`amostra ${Number(t.sample_size||0)}`:`base ${base}/${minBase}`;
   return `<article class="daily-ticket ${m.tone} ${ready?'ready':'insufficient'}"><div class="ticket-head"><div><span class="ticket-icon">${m.icon}</span><div><strong>${esc(m.name)}</strong><small>${esc(t.model_version||'P4A')}</small></div></div><span class="ticket-status">${esc(status)}</span></div>${info}${resultBanner}<div class="ticket-foot"><span>DQ ${ready?Number(t.data_quality||0)+'%':'—'}</span><span>${footMiddle}</span><span class="shadow-chip">SHADOW</span></div>${t.ticket_type==='BINGO'&&ready?'<div class="ticket-risk">Alta variância: probabilidade absoluta menor, apesar da seleção orientada por dados.</div>':''}</article>`;
