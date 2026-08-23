@@ -1,0 +1,60 @@
+/* MATCHINTEL P31F — LIFECYCLE TRUTH + TICKET GATE INSPECTOR */
+#p31fTicketTruth{
+  margin:0 0 12px;
+  border:1px solid rgba(241,197,101,.16);
+  border-radius:18px;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 90% -10%,rgba(241,197,101,.075),transparent 22rem),
+    radial-gradient(circle at 5% 110%,rgba(86,200,232,.045),transparent 24rem),
+    linear-gradient(145deg,rgba(10,24,25,.96),rgba(5,15,18,.95));
+  box-shadow:0 15px 45px rgba(0,0,0,.16)
+}
+.p31f-truth-head{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:15px 16px 13px;border-bottom:1px solid rgba(159,190,188,.09)
+}
+.p31f-truth-head small{
+  display:block;color:#efc565;font-size:8px;font-weight:900;letter-spacing:.15em;text-transform:uppercase
+}
+.p31f-truth-head strong{
+  display:block;margin-top:4px;color:#f3f7f5;font-size:17px;letter-spacing:-.025em
+}
+.p31f-truth-head p{
+  margin:4px 0 0;max-width:780px;color:#819693;font-size:9px;line-height:1.45
+}
+.p31f-truth-state{
+  padding:6px 9px;border-radius:999px;border:1px solid rgba(241,197,101,.22);
+  color:#f3d582;background:rgba(241,197,101,.035);font-size:8px;font-weight:850;white-space:nowrap
+}
+.p31f-truth-state.ready{border-color:rgba(76,229,165,.24);color:#77edbc;background:rgba(76,229,165,.035)}
+.p31f-gates{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:12px 13px
+}
+.p31f-gate{
+  min-height:70px;padding:10px;border:1px solid rgba(159,190,188,.085);
+  border-radius:12px;background:rgba(255,255,255,.009)
+}
+.p31f-gate small{display:block;color:#6e8581;font-size:6.7px;letter-spacing:.07em;text-transform:uppercase}
+.p31f-gate b{display:block;margin-top:4px;color:#dce8e5;font-size:15px;letter-spacing:-.02em}
+.p31f-gate span{display:block;margin-top:3px;color:#667d79;font-size:7px;line-height:1.35}
+.p31f-gate.good b{color:#61e8b0}.p31f-gate.warn b{color:#efc565}.p31f-gate.bad b{color:#ff7d84}.p31f-gate.info b{color:#72d3eb}
+.p31f-blockers{padding:0 13px 13px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:8px}
+.p31f-blocker-main,.p31f-profile-box{
+  padding:12px 13px;border:1px solid rgba(159,190,188,.09);border-radius:13px;background:rgba(3,13,16,.35)
+}
+.p31f-blocker-main small,.p31f-profile-box>small{color:#768c88;font-size:7px;letter-spacing:.09em;text-transform:uppercase}
+.p31f-blocker-main strong{display:block;margin-top:4px;color:#f0f5f3;font-size:13px}
+.p31f-blocker-main p{margin:5px 0 0;color:#829794;font-size:8.5px;line-height:1.5}
+.p31f-profile-list{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}
+.p31f-profile-list span{padding:7px 8px;border-radius:9px;border:1px solid rgba(159,190,188,.07);background:rgba(255,255,255,.008)}
+.p31f-profile-list b{display:block;color:#dce7e4;font-size:8px}.p31f-profile-list em{display:block;margin-top:2px;color:#687f7b;font-size:6.7px;font-style:normal}
+.p31f-ticket-reason{
+  margin-top:7px;padding:8px 9px;border:1px solid rgba(241,197,101,.10);border-radius:10px;
+  background:rgba(241,197,101,.018);color:#8fa19e;font-size:8px;line-height:1.45
+}
+.p31f-ticket-reason b{color:#e9d08d}
+#dailyDecisionCenter .dc-note.p31f-truth-note{border-left:2px solid rgba(86,200,232,.35);padding-left:9px}
+#dailyDecisionBadge.p31f-clean{color:#91a6a2!important}
+@media(max-width:1050px){.p31f-gates{grid-template-columns:repeat(3,1fr)}.p31f-blockers{grid-template-columns:1fr}}
+@media(max-width:650px){.p31f-truth-head{align-items:flex-start;flex-direction:column}.p31f-gates{grid-template-columns:1fr 1fr}.p31f-profile-list{grid-template-columns:1fr}}
