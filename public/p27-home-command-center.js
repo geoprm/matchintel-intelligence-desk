@@ -34,12 +34,17 @@
   }
 
   function readyInfo(){
+    // Fonte primaria: badge REAL do P10, por exemplo '0/4 READY'.
+    const badge=text('#ticketExecutionBadge','');
+    const explicit=badge.match(/(\d+)\s*\/\s*(\d+)\s*READY/i);
+    if(explicit){
+      return {ready:Number(explicit[1]),total:Number(explicit[2])||4};
+    }
+
+    // Fallback seguro: somente cards marcados pelo proprio P10 como .ready.
     const cards=qa('#ticketExecutionCenter .p10-card');
     const total=cards.length || 4;
-    const ready=cards.filter(c =>
-      c.classList.contains('ready') ||
-      /\bREADY\b/i.test(c.textContent||'')
-    ).length;
+    const ready=cards.filter(c=>c.classList.contains('ready')).length;
     return {ready,total};
   }
 
