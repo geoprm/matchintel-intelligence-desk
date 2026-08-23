@@ -9,10 +9,49 @@ async function dcQ(c,table,params){const r=await fetch(`${c.SUPABASE_URL}/rest/v
 /* P11_0_2_PROVIDER_FRESHNESS */
 /* P11_0_5_3_P8_FRESHNESS_AUTHORITY */
 function dcIsLive(m){const s=`${m?.state||''} ${m?.phase||''}`.toUpperCase();return /\b(LIVE|ACTIVE|1H|HT|2H|ET|P|BT)\b/.test(s)&&!/\b(FT|AET|PEN)\b|FINISHED/.test(s)}
-/* P31F_TERMINAL_TRUTH */
-function dcTerminal(m){const s=`${m?.state||''} ${m?.phase||''} ${m?.lifecycle_state||''}`.toUpperCase();return /FINISHED|FINALIZADO|HISTORICO|EXPIRADO|\bFT\b|\bAET\b|\bPEN\b|CANC|ABD|PST/.test(s)}
+/* P31F13_TERMINAL_ARBITRATION */
+function dcTerminalToken(v){return /FINISHED|FINALIZADO|HISTORICO|EXPIRADO|\bFT\b|\bAET\b|\bPEN\b|CANC|ABD|PST/.test(String(v||'').toUpperCase())}
+function dcLatestObservation(m){
+  const obs=Array.isArray(m?.source_matrix?.observations)?m.source_matrix.observations:[];
+  return [...obs].sort((a,b)=>{
+    const ta=new Date(a?.fetchedAt||a?.fetched_at||a?.observedAt||a?.timestamp||0).getTime()||0;
+    const tb=new Date(b?.fetchedAt||b?.fetched_at||b?.observedAt||b?.timestamp||0).getTime()||0;
+    return tb-ta;
+  })[0]||null
+}
+function dcTerminal(m){
+  const mi=m?.stats?._matchintel||{};
+  const sm=m?.source_matrix||{};
+  const latest=dcLatestObservation(m);
+  const tokens=[
+    m?.state,m?.phase,m?.lifecycle_state,
+    mi?.sourceState,
+    sm?.fields?.phase?.value,
+    sm?.fields?.state?.value,
+    latest?.phase,latest?.state,latest?.lifecycle_state,
+    latest?.fields?.phase?.value,
+    latest?.fields?.state?.value,
+    latest?.stats?._matchintel?.sourceState
+  ];
+  return tokens.some(dcTerminalToken)
+}
 function dcScheduledAt(m){const raw=m?.stats?._matchintel?.scheduledAt||m?.source_matrix?.fields?.kickoff?.value||m?.stats?.scheduled_at||m?.stats?.fixture?.date||null;if(!raw)return null;const t=new Date(raw).getTime();return Number.isFinite(t)?t:null}
-function dcOperational(m){if(String(m?.lifecycle_state||'').toUpperCase()!=='ATIVO'||dcTerminal(m))return false;if(dcIsLive(m))return true;const t=dcScheduledAt(m);if(t!=null){const delta=t-Date.now();if(delta<-15*60*1000||delta>14*24*60*60*1000)return false}return true}
+function dcKickoffTooOld(m,maxMs=4*60*60*1000){
+  const t=dcScheduledAt(m);
+  return t!=null&&Date.now()-t>maxMs
+}
+function dcOperational(m){
+  if(String(m?.lifecycle_state||'').toUpperCase()!=='ATIVO')return false;
+  if(dcTerminal(m))return false;
+  if(dcKickoffTooOld(m))return false;
+  if(dcIsLive(m))return true;
+  const t=dcScheduledAt(m);
+  if(t!=null){
+    const delta=t-Date.now();
+    if(delta<-15*60*1000||delta>14*24*60*60*1000)return false
+  }
+  return true
+}
 function dcProviderTime(m){const mi=m?.stats?._matchintel||{},sm=m?.source_matrix||{},raw=[m?.provider_fetched_at,mi.providerFetchedAt,sm.providerFetchedAt,sm.provider_fetched_at,...(Array.isArray(sm.observations)?sm.observations.flatMap(o=>[o?.fetchedAt,o?.fetched_at,o?.observedAt,o?.timestamp]):[])];const xs=raw.map(v=>new Date(typeof v==='number'&&v<1e12?v*1000:v||0).getTime()).filter(Number.isFinite);return xs.length?new Date(Math.max(...xs)).toISOString():null}
 function dcFresh(m,maxMs=4*60*1000){if(dcIsLive(m)){const basis=String(m?.freshness_basis||m?.stats?._matchintel?.freshnessBasis||'').toUpperCase();if(basis!=='PROVIDER')return false}const raw=dcIsLive(m)?dcProviderTime(m):m?.updated_at;const t=new Date(raw||0).getTime();const age=Date.now()-t;return Number.isFinite(t)&&t>0&&age>=-120000&&age<=maxMs}
 function dcActiveScore(m){const p=Number(m.best_probability||0),dq=Number(m.data_quality||0),pri=Number(m.priority||0),src=Math.min(3,Number(m.independent_sources||0)),conf=Number(m.conflicts||0),live=dcIsLive(m)?12:0;return p*.38+dq*.28+pri*.18+src*7+live-conf*12}
