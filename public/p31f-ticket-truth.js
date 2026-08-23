@@ -1,4 +1,4 @@
-/* MATCHINTEL P31F.1 — Ticket Truth Recovery / presentation-only */
+/* MATCHINTEL P31F.2.1 — Ticket Truth Data Binding Recovery / presentation-only */
 (()=>{
 'use strict';
 if(window.__MATCHINTEL_P31F1__)return;
@@ -34,7 +34,7 @@ function mount(){
   if(!center)return null;
   el=document.createElement('section');
   el.id='p31fTicketTruth';
-  el.innerHTML='<div class="p31f-truth-head"><div><small>P31F.1 · TICKET TRUTH</small><strong>Carregando diagnóstico dos bilhetes…</strong><p>Consultando histórico, replay e composer.</p></div><span class="p31f-truth-state">CARREGANDO</span></div>';
+  el.innerHTML='<div class="p31f-truth-head"><div><small>P31F.2.1 · TICKET TRUTH</small><strong>Carregando diagnóstico dos bilhetes…</strong><p>Consultando histórico, replay e composer.</p></div><span class="p31f-truth-state">CARREGANDO</span></div>';
   center.parentNode.insertBefore(el,center);
   return el;
 }
@@ -77,7 +77,7 @@ function annotateCards(d){
 
 function render(el,d){
   const st=stateText(d),profiles=d.profiles;
-  el.innerHTML=`<div class="p31f-truth-head"><div><small>P31F.1 · TICKET TRUTH</small><strong>Por que os bilhetes ainda não aparecem</strong><p>Leitura direta dos estados do histórico, replay e composer. Esta camada não cria palpites nem afrouxa thresholds.</p></div><span class="p31f-truth-state ${st.cls}">${esc(st.state)}</span></div>
+  el.innerHTML=`<div class="p31f-truth-head"><div><small>P31F.2.1 · TICKET TRUTH</small><strong>Por que os bilhetes ainda não aparecem</strong><p>Leitura direta dos estados do histórico, replay e composer. Esta camada não cria palpites nem afrouxa thresholds.</p></div><span class="p31f-truth-state ${st.cls}">${esc(st.state)}</span></div>
   <div class="p31f-gates">
     <div class="p31f-gate good"><small>Base histórica bruta</small><b>${d.fixtures}</b><span>volume armazenado</span></div>
     <div class="p31f-gate ${tone(d.depth,35)}"><small>Cobertura temporal</small><b>${d.depth}/35</b><span>dias preenchidos</span></div>
@@ -94,7 +94,7 @@ function render(el,d){
 }
 
 function renderError(el,e){
-  el.innerHTML=`<div class="p31f-truth-head"><div><small>P31F.1 · TICKET TRUTH</small><strong>Diagnóstico carregado parcialmente</strong><p>${esc(e?.message||String(e))}</p></div><span class="p31f-truth-state">ERRO VISÍVEL</span></div>`;
+  el.innerHTML=`<div class="p31f-truth-head"><div><small>P31F.2.1 · TICKET TRUTH</small><strong>Diagnóstico carregado parcialmente</strong><p>${esc(e?.message||String(e))}</p></div><span class="p31f-truth-state">ERRO VISÍVEL</span></div>`;
 }
 
 async function load(){
@@ -102,29 +102,42 @@ async function load(){
   if(!el)return setTimeout(load,600);
   const c=config();
   if(!c){
-    el.innerHTML='<div class="p31f-truth-head"><div><small>P31F.1 · TICKET TRUTH</small><strong>Aguardando configuração do app…</strong><p>O painel tentará novamente automaticamente.</p></div><span class="p31f-truth-state">AGUARDANDO</span></div>';
+    el.innerHTML='<div class="p31f-truth-head"><div><small>P31F.2.1 · TICKET TRUTH</small><strong>Aguardando configuração do app…</strong><p>O painel tentará novamente automaticamente.</p></div><span class="p31f-truth-state">AGUARDANDO</span></div>';
     return setTimeout(load,700);
   }
   try{
-    const [tickets,hx,bt,vals]=await Promise.all([
+    const [tickets,hx,bt,vals,sys]=await Promise.all([
       ask(c,'matchintel_daily_tickets',`select=*&ticket_day=eq.${day()}&order=ticket_type.asc`),
       ask(c,'matchintel_history_progress','select=*&limit=1'),
       ask(c,'matchintel_backtest_runs','select=generated_at,sample_state,promotion_state,candidate_count,promotion_count,summary&order=generated_at.desc&limit=1'),
-      ask(c,'matchintel_value_opportunities',`select=status&opportunity_day=eq.${day()}`)
+      ask(c,'matchintel_value_opportunities',`select=status&opportunity_day=eq.${day()}`),
+      ask(c,'matchintel_system_status','select=id,quota_daily_remaining,last_sync_at&id=eq.main&limit=1').catch(()=>[])
     ]);
-    const h=hx[0]||{},b=bt[0]||{},s=b.summary||{},sq=s.source_quality||{},meta=s.metadata||{};
+    const h=hx[0]||{},system=sys[0]||{},b=bt[0]||{},s=b.summary||{},sq=s.source_quality||{},meta=s.metadata||{};
     const minTxt=String(meta.candidate_minimum||'120 total / 80 train / 36 validation');
     const mm=minTxt.match(/(\d+)\s*total/i),required=mm?num(mm[1]):120;
     const profiles=tickets.map(profileMeta);
     const ready=tickets.filter(t=>['READY','LOCKED'].includes(String(t.status).toUpperCase())).length;
+
+    // P31F.2.1 — fallbacks publicados para Preview/RLS
+    const ticketHist=tickets.map(t=>t?.metadata?.history||{});
+    const ticketFixtures=Math.max(0,...ticketHist.map(x=>num(x.fixtures)));
+    const ticketDepth=Math.max(0,...ticketHist.map(x=>num(x.backfilledDays??x.backfilled_days)));
+    const providerPill=qa('#statusPills .pill').map(x=>x.textContent||'').find(x=>/provider/i.test(x))||'';
+    const pillMatch=providerPill.match(/(\d+)\s*$/);
+    const pillQuota=pillMatch?num(pillMatch[1]):null;
+    const fixtures=num(h.fixtures)>0?num(h.fixtures):ticketFixtures;
+    const depth=num(h.backfilled_days)>0?num(h.backfilled_days):ticketDepth;
+    const quotaRaw=h.quota_daily_remaining??system.quota_daily_remaining??pillQuota;
+    const quota=quotaRaw==null?null:num(quotaRaw);
     render(el,{
-      profiles,ready,fixtures:num(h.fixtures),depth:num(h.backfilled_days),
+      profiles,ready,fixtures,depth,
       wf:num(s?.walk_forward?.prediction_count||h.walkforward_predictions),
       candidates:num(b.candidate_count||h.candidate_count),
       promotions:num(b.promotion_count||h.promotion_count),
       audit:num(sq.audit_eligible),auditRaw:num(sq.raw_settled),
       postExcluded:num(sq.post_event_excluded),required,
-      quota:h.quota_daily_remaining==null?null:num(h.quota_daily_remaining),
+      quota,
       valueTotal:vals.length
     });
   }catch(e){renderError(el,e)}
