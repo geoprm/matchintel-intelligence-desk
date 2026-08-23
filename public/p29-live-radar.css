@@ -1,0 +1,557 @@
+/* MatchIntel P29 — Live Radar + Radar de Padrões Atípicos / Máfia Watch
+   Presentation-only. Reads the DOM already rendered by live-operations.js. */
+
+#p29LiveRadar{
+  --p29-green:#39e99d;
+  --p29-gold:#d9b661;
+  --p29-red:#ff6c68;
+  --p29-orange:#f09c52;
+  --p29-blue:#6aaeff;
+  --p29-violet:#b091ff;
+  --p29-line:rgba(119,158,146,.16);
+  margin:18px 0 20px;
+  scroll-margin-top:92px;
+}
+
+.p29-radar-hero{
+  position:relative;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:minmax(0,1.4fr) minmax(420px,.8fr);
+  gap:24px;
+  align-items:end;
+  padding:23px;
+  border:1px solid var(--p29-line);
+  border-radius:27px;
+  background:
+    radial-gradient(520px 250px at 0% 0%,rgba(57,233,157,.11),transparent 72%),
+    radial-gradient(420px 250px at 94% 0%,rgba(217,182,97,.055),transparent 74%),
+    linear-gradient(150deg,rgba(12,29,24,.98),rgba(4,11,9,.99));
+  box-shadow:0 28px 80px rgba(0,0,0,.25);
+}
+.p29-radar-hero:after{
+  content:"";
+  position:absolute;
+  right:-120px;top:-150px;
+  width:390px;height:390px;
+  border:1px solid rgba(57,233,157,.07);
+  border-radius:50%;
+  box-shadow:0 0 0 52px rgba(57,233,157,.014),0 0 0 104px rgba(57,233,157,.009);
+  pointer-events:none;
+}
+.p29-radar-hero>div{position:relative;z-index:2}
+.p29-radar-hero>div:first-child>small{
+  color:#60e3aa;
+  font-size:8px;
+  font-weight:820;
+  letter-spacing:.18em;
+}
+.p29-radar-hero h2{
+  margin:5px 0 7px;
+  font-size:26px;
+  line-height:1.04;
+  letter-spacing:-.045em;
+}
+.p29-radar-hero p{
+  max-width:760px;
+  margin:0;
+  color:#7d928a;
+  font-size:9.5px;
+  line-height:1.55;
+}
+.p29-radar-kpis{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:7px;
+}
+.p29-radar-kpis>span{
+  min-height:61px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:9px;
+  border:1px solid rgba(119,158,146,.12);
+  border-radius:13px;
+  background:rgba(255,255,255,.012);
+}
+.p29-radar-kpis b{
+  color:#e3ece8;
+  font-size:16px;
+  letter-spacing:-.03em;
+}
+.p29-radar-kpis small{
+  margin-top:3px;
+  color:#687e76;
+  font-size:6.7px;
+}
+.p29-radar-kpis .mafia{
+  border-color:rgba(255,108,104,.20);
+  background:rgba(255,108,104,.035);
+}
+.p29-radar-kpis .mafia b{color:#ff817c}
+.p29-radar-kpis .fragile b{color:#d7bb74}
+
+.p29-radar-layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(290px,.65fr);
+  gap:12px;
+  margin-top:12px;
+}
+.p29-radar-list,
+.p29-mafia-watch{
+  min-width:0;
+  border:1px solid var(--p29-line);
+  border-radius:22px;
+  background:linear-gradient(180deg,rgba(11,23,20,.96),rgba(5,12,10,.98));
+  box-shadow:0 18px 50px rgba(0,0,0,.18);
+}
+.p29-radar-list{padding:15px}
+.p29-mafia-watch{
+  position:relative;
+  overflow:hidden;
+  padding:15px;
+  border-color:rgba(255,108,104,.13);
+  background:
+    radial-gradient(340px 210px at 100% 0%,rgba(255,108,104,.055),transparent 72%),
+    linear-gradient(180deg,rgba(17,20,18,.98),rgba(7,11,10,.99));
+}
+.p29-mafia-watch:before{
+  content:"";
+  position:absolute;
+  top:-90px;right:-105px;
+  width:250px;height:250px;
+  border:1px solid rgba(255,108,104,.055);
+  border-radius:50%;
+  box-shadow:0 0 0 36px rgba(255,108,104,.012),0 0 0 72px rgba(255,108,104,.008);
+  pointer-events:none;
+}
+
+.p29-radar-section-head,
+.p29-mafia-title{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:11px;
+}
+.p29-radar-section-head div,
+.p29-mafia-title div{display:flex;flex-direction:column;gap:3px}
+.p29-radar-section-head small,
+.p29-mafia-title small{
+  color:#5ddfa7;
+  font-size:7px;
+  font-weight:820;
+  letter-spacing:.15em;
+}
+.p29-radar-section-head strong,
+.p29-mafia-title strong{
+  color:#eaf1ee;
+  font-size:14px;
+  letter-spacing:-.02em;
+}
+.p29-radar-section-head>span,
+.p29-mafia-title>span{
+  color:#667b73;
+  font-size:7px;
+}
+.p29-mafia-title small{color:#ff8b86}
+
+.p29-radar-card{
+  position:relative;
+  overflow:hidden;
+  padding:14px;
+  margin-top:8px;
+  border:1px solid rgba(119,158,146,.11);
+  border-radius:16px;
+  background:rgba(255,255,255,.010);
+}
+.p29-radar-card:first-of-type{margin-top:0}
+.p29-radar-card:before{
+  content:"";
+  position:absolute;inset:0 auto 0 0;width:2px;
+  background:#70847d;
+}
+.p29-radar-card.mafia{
+  border-color:rgba(255,108,104,.20);
+  background:linear-gradient(90deg,rgba(255,108,104,.035),rgba(255,255,255,.008));
+}
+.p29-radar-card.mafia:before{background:var(--p29-red)}
+.p29-radar-card.atypical:before{background:var(--p29-orange)}
+.p29-radar-card.attention:before{background:var(--p29-gold)}
+.p29-radar-card.fragile:before{background:#8c8a7a}
+.p29-radar-card.routine:before{background:#47c88c}
+
+.p29-radar-rank{
+  position:absolute;
+  right:12px;top:10px;
+  color:#53675f;
+  font-size:7px;
+  font-weight:800;
+}
+.p29-radar-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+}
+.p29-radar-head>div:first-child{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.p29-radar-head small{
+  color:#63776f;
+  font-size:7px;
+  text-transform:uppercase;
+}
+.p29-radar-head strong{
+  color:#edf3f1;
+  font-size:12px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.p29-radar-head span{
+  color:#70857d;
+  font-size:7.5px;
+}
+
+.p29-score-ring{
+  --ring:#59dca4;
+  width:53px;height:53px;
+  flex:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at center,#09120f 54%,transparent 56%),
+    conic-gradient(var(--ring) calc(var(--p29-score)*1%),rgba(255,255,255,.045) 0);
+  box-shadow:0 0 22px rgba(57,233,157,.04);
+}
+.p29-radar-card.mafia .p29-score-ring{--ring:var(--p29-red)}
+.p29-radar-card.atypical .p29-score-ring{--ring:var(--p29-orange)}
+.p29-radar-card.attention .p29-score-ring{--ring:var(--p29-gold)}
+.p29-radar-card.fragile .p29-score-ring{--ring:#8f8d80}
+.p29-score-ring b{font-size:13px;line-height:1;color:#eff4f2}
+.p29-score-ring small{margin-top:2px;font-size:6px;color:#637870}
+
+.p29-radar-state{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:10px;
+}
+.p29-radar-state>span{
+  padding:4px 7px;
+  border:1px solid rgba(119,158,146,.13);
+  border-radius:999px;
+  color:#859990;
+  background:rgba(255,255,255,.011);
+  font-size:6.5px;
+  font-weight:820;
+  letter-spacing:.09em;
+}
+.p29-radar-state>span.mafia{color:#ff817c;border-color:rgba(255,108,104,.23)}
+.p29-radar-state>span.atypical{color:#f1aa68;border-color:rgba(240,156,82,.23)}
+.p29-radar-state>span.attention{color:#d9bd73;border-color:rgba(217,182,97,.22)}
+.p29-radar-state>span.fragile{color:#b7ad8c;border-color:rgba(183,173,140,.18)}
+.p29-radar-state>span.routine{color:#5bddaa;border-color:rgba(91,221,170,.18)}
+.p29-radar-state>b{
+  color:#a0b1aa;
+  font-size:7.5px;
+  font-weight:720;
+}
+
+.p29-why{
+  margin-top:10px;
+  padding:9px;
+  border:1px dashed rgba(119,158,146,.12);
+  border-radius:11px;
+  background:rgba(0,0,0,.10);
+}
+.p29-why>small{
+  display:block;
+  margin-bottom:6px;
+  color:#61766e;
+  font-size:6.5px;
+  letter-spacing:.11em;
+}
+.p29-why>div{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+}
+.p29-why span{
+  padding:4px 6px;
+  border-radius:999px;
+  background:rgba(255,255,255,.018);
+  color:#7f948c;
+  font-size:6.5px;
+}
+.p29-radar-card.mafia .p29-why span:first-child{color:#ff9894;background:rgba(255,108,104,.045)}
+.p29-radar-card.atypical .p29-why span:first-child{color:#f0b17a;background:rgba(240,156,82,.045)}
+
+.p29-radar-meta{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  margin-top:9px;
+}
+.p29-radar-meta>span{
+  min-width:0;
+  padding:7px;
+  border:1px solid rgba(119,158,146,.08);
+  border-radius:9px;
+  background:rgba(255,255,255,.007);
+}
+.p29-radar-meta small{display:block;color:#566a62;font-size:6px}
+.p29-radar-meta b{
+  display:block;margin-top:2px;color:#9bada6;font-size:7px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+.p29-mafia-active,
+.p29-mafia-empty{
+  position:relative;
+  z-index:2;
+  min-height:180px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:14px;
+  border:1px solid rgba(255,108,104,.13);
+  border-radius:16px;
+  background:rgba(255,108,104,.018);
+}
+.p29-mafia-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:10px;
+}
+.p29-mafia-top span{
+  color:#ff8e89;
+  font-size:7px;
+  font-weight:820;
+  letter-spacing:.10em;
+}
+.p29-mafia-top b{
+  color:#c0aaa7;
+  font-size:7px;
+}
+.p29-mafia-active>strong{
+  color:#f2eeed;
+  font-size:16px;
+  line-height:1.16;
+  letter-spacing:-.025em;
+}
+.p29-mafia-active>p{
+  margin:6px 0 0;
+  color:#8f7d7a;
+  font-size:8px;
+  line-height:1.5;
+}
+.p29-mafia-facts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:11px;
+}
+.p29-mafia-facts span{
+  padding:5px 7px;
+  border:1px solid rgba(255,108,104,.10);
+  border-radius:999px;
+  background:rgba(255,108,104,.018);
+  color:#a88c89;
+  font-size:6.5px;
+}
+.p29-mafia-empty{
+  align-items:center;
+  text-align:center;
+  border-color:rgba(119,158,146,.10);
+  background:rgba(255,255,255,.007);
+}
+.p29-mafia-icon{
+  width:42px;height:42px;
+  display:grid;place-items:center;
+  margin-bottom:10px;
+  border:1px solid rgba(119,158,146,.13);
+  border-radius:50%;
+  color:#71867e;
+  font-size:18px;
+}
+.p29-mafia-empty strong{color:#dce6e2;font-size:12px}
+.p29-mafia-empty span{
+  max-width:300px;
+  margin-top:5px;
+  color:#6b8078;
+  font-size:7.5px;
+  line-height:1.5;
+}
+.p29-mafia-note{
+  position:relative;
+  z-index:2;
+  margin:9px 3px 0;
+  color:#665b59;
+  font-size:6.5px;
+  line-height:1.5;
+}
+.p29-radar-empty{
+  min-height:180px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  border:1px dashed rgba(119,158,146,.11);
+  border-radius:15px;
+}
+.p29-radar-empty strong{color:#b9c7c2;font-size:11px}
+.p29-radar-empty span{margin-top:4px;color:#657970;font-size:7.5px}
+
+#liveOperationsCenter .lo-match{
+  position:relative;
+  overflow:hidden;
+  border-color:rgba(119,158,146,.14)!important;
+  border-radius:19px!important;
+  background:
+    linear-gradient(160deg,rgba(12,24,21,.97),rgba(5,12,10,.99))!important;
+  box-shadow:0 16px 44px rgba(0,0,0,.17)!important;
+}
+#liveOperationsCenter .lo-match[data-p29-state="mafia"]{
+  border-color:rgba(255,108,104,.23)!important;
+  box-shadow:0 18px 52px rgba(0,0,0,.22),inset 2px 0 rgba(255,108,104,.65)!important;
+}
+#liveOperationsCenter .lo-match[data-p29-state="atypical"]{
+  border-color:rgba(240,156,82,.20)!important;
+  box-shadow:0 18px 50px rgba(0,0,0,.20),inset 2px 0 rgba(240,156,82,.58)!important;
+}
+#liveOperationsCenter .lo-match[data-p29-state="attention"]{
+  box-shadow:0 16px 44px rgba(0,0,0,.18),inset 2px 0 rgba(217,182,97,.48)!important;
+}
+#liveOperationsCenter .lo-match[data-p29-state="fragile"]{
+  opacity:.84;
+}
+.p29-inline{
+  margin:0 12px 10px;
+  padding:8px 9px;
+  border:1px solid rgba(119,158,146,.09);
+  border-radius:10px;
+  background:rgba(255,255,255,.008);
+}
+.p29-inline>div{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.p29-inline>div>span{
+  padding:3px 6px;
+  border-radius:999px;
+  color:#7f938c;
+  background:rgba(255,255,255,.015);
+  font-size:6px;
+  font-weight:820;
+  letter-spacing:.09em;
+}
+.p29-inline>div>span.mafia{color:#ff817c;background:rgba(255,108,104,.04)}
+.p29-inline>div>span.atypical{color:#efac72;background:rgba(240,156,82,.04)}
+.p29-inline>div>span.attention{color:#d6bd78;background:rgba(217,182,97,.035)}
+.p29-inline>div>span.routine{color:#58dba6;background:rgba(57,233,157,.03)}
+.p29-inline>div>b{
+  color:#9aada6;
+  font-size:7px;
+}
+.p29-inline>small{
+  display:block;
+  margin-top:4px;
+  color:#657a72;
+  font-size:6.7px;
+  line-height:1.4;
+}
+
+.p29-home-radar{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  gap:16px;
+  align-items:center;
+  margin:12px 0 2px;
+  padding:14px 16px;
+  border:1px solid rgba(119,158,146,.14);
+  border-radius:17px;
+  background:
+    radial-gradient(380px 150px at 0% 0%,rgba(240,156,82,.045),transparent 72%),
+    linear-gradient(90deg,rgba(12,23,20,.96),rgba(6,13,11,.98));
+}
+.p29-home-radar>div:first-child{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.p29-home-radar>div:first-child small{
+  color:#e2a46e;
+  font-size:6.5px;
+  font-weight:820;
+  letter-spacing:.13em;
+}
+.p29-home-radar>div:first-child strong{
+  color:#e5ece9;
+  font-size:11px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.p29-home-radar>div:first-child span{
+  color:#6e837b;
+  font-size:7.5px;
+}
+.p29-home-kpis{
+  display:flex;
+  gap:7px;
+}
+.p29-home-kpis>span{
+  min-width:66px;
+  padding:7px 9px;
+  border:1px solid rgba(119,158,146,.09);
+  border-radius:10px;
+  background:rgba(255,255,255,.008);
+}
+.p29-home-kpis b{display:block;color:#d7e1dd;font-size:12px}
+.p29-home-kpis small{display:block;margin-top:2px;color:#62776f;font-size:6px}
+.p29-home-radar button{
+  min-height:36px;
+  padding:7px 10px;
+  border:1px solid rgba(240,156,82,.19);
+  border-radius:10px;
+  background:rgba(240,156,82,.035);
+  color:#e9ae7a;
+  font-size:7.5px;
+  font-weight:760;
+}
+
+@media(max-width:1100px){
+  .p29-radar-hero{grid-template-columns:1fr}
+  .p29-radar-layout{grid-template-columns:1fr}
+  .p29-mafia-watch{min-height:0}
+}
+@media(max-width:720px){
+  #p29LiveRadar{margin-top:12px}
+  .p29-radar-hero{padding:16px;border-radius:21px}
+  .p29-radar-hero h2{font-size:21px}
+  .p29-radar-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .p29-radar-kpis>span:first-child{grid-column:1/-1}
+  .p29-radar-list,.p29-mafia-watch{padding:12px;border-radius:18px}
+  .p29-radar-head strong{max-width:230px}
+  .p29-radar-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .p29-home-radar{grid-template-columns:1fr;gap:9px;padding:12px}
+  .p29-home-kpis{order:2}
+  .p29-home-radar button{width:100%;order:3}
+}
