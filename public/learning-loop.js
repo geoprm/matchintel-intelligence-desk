@@ -117,8 +117,10 @@ async function l11Load(){
 }
 /* P22_LEARNING_SINGLE_FLIGHT */
 const p22LearningRaw=l11Load;
+/* P25_LEARNING_LEADER */
+function p25LearningLeader(){return window.MATCHINTEL_TAB_LEADER?.isLeader?.() ?? P22L_leader()}
 l11Load=async function(){
-  if(!P22L_leader()||p22LearningBusy)return;
+  if(!p25LearningLeader()||p22LearningBusy)return;
   p22LearningBusy=true;
   try{return await p22LearningRaw()}finally{p22LearningBusy=false}
 };

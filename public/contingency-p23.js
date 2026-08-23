@@ -323,6 +323,38 @@
     error:()=>state.error
   };
 
+  /* P25_TAB_LEADER */
+  const P25_LEADER_KEY='matchintel-p25-visible-leader';
+  const P25_TAB_ID=sessionStorage.getItem('matchintel-p25-tab')||(()=>{
+    const id=(crypto.randomUUID?.()||String(Date.now())+'_'+Math.random().toString(36).slice(2));
+    sessionStorage.setItem('matchintel-p25-tab',id);
+    return id;
+  })();
+  function p25ClaimLeader(){
+    const now=Date.now();
+    if(document.hidden)return false;
+    try{
+      const cur=JSON.parse(localStorage.getItem(P25_LEADER_KEY)||'null');
+      if(!cur||Number(cur.expires||0)<now||cur.id===P25_TAB_ID){
+        localStorage.setItem(P25_LEADER_KEY,JSON.stringify({id:P25_TAB_ID,expires:now+12000}));
+        return true;
+      }
+      return false;
+    }catch{return true}
+  }
+  window.MATCHINTEL_TAB_LEADER={
+    id:P25_TAB_ID,
+    isLeader:p25ClaimLeader
+  };
+  p25ClaimLeader();
+  setInterval(()=>{if(!document.hidden)p25ClaimLeader()},5000);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){
+      setTimeout(p25ClaimLeader,150);
+      try{window.dispatchEvent(new Event('matchintel:leader-check'))}catch{}
+    }
+  });
+
   // Warm the relay very shortly after the UI is ready; harmless on mobile.
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {

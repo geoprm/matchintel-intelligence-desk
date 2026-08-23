@@ -98,8 +98,10 @@ async function s10Load(){
 }
 /* P22_SETTLEMENT_SINGLE_FLIGHT */
 const p22SettlementRaw=s10Load;
+/* P25_SETTLEMENT_LEADER */
+function p25SettlementLeader(){return window.MATCHINTEL_TAB_LEADER?.isLeader?.() ?? P22S_leader()}
 s10Load=async function(){
-  if(!P22S_leader()||p22SettlementBusy)return;
+  if(!p25SettlementLeader()||p22SettlementBusy)return;
   p22SettlementBusy=true;
   try{return await p22SettlementRaw()}finally{p22SettlementBusy=false}
 };

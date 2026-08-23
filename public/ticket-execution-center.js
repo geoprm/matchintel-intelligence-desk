@@ -61,13 +61,27 @@ async function load(){
 }
 /* P22_TICKET_SINGLE_FLIGHT */
 const p22TicketRawLoad=load;
+/* P25_FAST_LEADER_RETRY */
+let p25TicketRetry=null;
+function p25TicketLeader(){
+  return window.MATCHINTEL_TAB_LEADER?.isLeader?.() ?? P22T_leader();
+}
 load=async function(){
-  if(!P22T_leader()||p22TicketBusy)return;
+  if(p22TicketBusy)return;
+  if(!p25TicketLeader()){
+    clearTimeout(p25TicketRetry);
+    if(!document.hidden)p25TicketRetry=setTimeout(load,3000);
+    return;
+  }
   p22TicketBusy=true;
   try{return await p22TicketRawLoad()}finally{p22TicketBusy=false}
 };
 window.addEventListener('DOMContentLoaded',()=>{
-  load();
-  setInterval(load,180000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+  const root=document.querySelector('#ticketExecutionCenter');
+  if(root&&!root.innerHTML.trim())root.innerHTML='<div class="p10-empty">Carregando tickets e critérios…</div>';
+  setTimeout(load,350);
+  setInterval(()=>{if(!document.hidden)load()},180000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(load,300)});
+  window.addEventListener('matchintel:leader-check',()=>setTimeout(load,250));
+  window.addEventListener('matchintel:contingency',()=>setTimeout(load,250));
 });
