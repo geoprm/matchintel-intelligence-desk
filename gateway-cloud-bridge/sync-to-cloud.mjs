@@ -3,7 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-const VERSION="3.0-P14-DECISION-PIPELINE";
+const VERSION="3.1-P16-DECISION-ID-CANONICAL";
 const SIGNAL_TTL_MS=10*60*1000;
 const DECISION_TTL_MS=10*60*1000;
 const FUTURE_TOLERANCE_MS=2*60*1000;
@@ -118,7 +118,15 @@ function decisionExplanation(d){
   return reasons.length?reasons.slice(0,4).join(' · '):null;
 }
 function decisionRisks(d){return Array.isArray(d?.risks)?d.risks.filter(x=>typeof x==='string'&&x.trim()):[]}
-function matchIdToken(v){return String(v??'').trim().replace(/^api:/i,'')}
+function matchIdToken(v){
+  let s=String(v??'').trim();
+  for(let i=0;i<4;i++){
+    const n=s.replace(/^(?:api(?:-football)?|fixture|provider):/i,'');
+    if(n===s)break;
+    s=n;
+  }
+  return s;
+}
 function decisionMatchId(d){return matchIdToken(d?.matchId??d?.match_id??d?.resolvedMatchId??d?.providerMatchId??'')}
 function bestFreshDecision(rows=[]){
   return rows.filter(freshDecision).sort((a,b)=>decisionLevelRank(b)-decisionLevelRank(a)||Number(b?.score||0)-Number(a?.score||0)||Number(b?.probability||0)-Number(a?.probability||0)||(new Date(decisionIso(b)||0)-new Date(decisionIso(a)||0)))[0]||null;
