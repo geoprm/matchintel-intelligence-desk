@@ -16,7 +16,8 @@
     'matchintel_signals',
     'matchintel_events',
     'matchintel_daily_tickets',
-    'matchintel_history_progress'
+    'matchintel_history_progress',
+    'matchintel_value_opportunities'
   ]);
 
   const state = window.MATCHINTEL_CONTINGENCY = window.MATCHINTEL_CONTINGENCY || {
@@ -187,6 +188,20 @@
     if (table === 'matchintel_events')
       return Array.isArray(snap.events) ? snap.events : [];
 
+    /* P24_VALUE_OPPORTUNITIES_LOCAL */
+    if (table === 'matchintel_value_opportunities') {
+      const v = extras.value;
+      if (!v) return [];
+      if (Array.isArray(v)) return v;
+      const direct = firstArray(v, ['opportunities','values','items','data','rows']);
+      if (direct.length) return direct;
+      const nested = v.valueBoard || v.board || v.result || null;
+      if (Array.isArray(nested)) return nested;
+      if (nested && typeof nested === 'object')
+        return firstArray(nested, ['opportunities','values','items','data','rows']);
+      return [];
+    }
+
     if (table === 'matchintel_daily_tickets')
       return firstArray(extras.tickets, ['tickets','items','data']);
 
@@ -296,6 +311,16 @@
       }
       throw e;
     }
+  };
+
+  /* P24_CONTINGENCY_READONLY_API */
+  window.MATCHINTEL_CONTINGENCY_READONLY = {
+    mode:()=>state.mode,
+    local:()=>state.mode==='local',
+    cache:()=>state.mode==='cache',
+    cloud:()=>state.mode==='cloud',
+    sourceAt:()=>state.sourceAt,
+    error:()=>state.error
   };
 
   // Warm the relay very shortly after the UI is ready; harmless on mobile.

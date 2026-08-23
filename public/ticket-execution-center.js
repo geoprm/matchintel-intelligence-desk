@@ -27,6 +27,10 @@ function P22T_leader(){
 
 let p22TicketBusy=false;
 
+/* P24_CONTINGENCY_TICKETS */
+const p24Mode=()=>window.MATCHINTEL_CONTINGENCY?.mode||'cloud';
+const p24Cloud=()=>p24Mode()==='cloud';
+
 function fmt(v){try{return new Date(v).toLocaleString('pt-BR',{timeZone:'America/Bahia',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch{return '—'}}
 function leg(s){return `<li><div><b>${E(s.home)} × ${E(s.away)}</b><small>${E(s.market_label||s.market||'mercado')}</small></div><span>${pct(s.probability)}</span></li>`}
 function card(t,e,base){
@@ -37,6 +41,7 @@ function card(t,e,base){
  return `<article class="p10-card ${e?'done':ready?'ready':''}"><header><div><span>${ic}</span><b>${E(nm)}</b></div><em>${E(state)}</em></header>${body}${t.calibration_state==='SHADOW'?'<div class="p10-shadow">SHADOW · revise antes de executar.</div>':''}${action}</article>`;
 }
 async function execute(key){
+ if(!p24Cloud())return alert('Registro de execução exige conexão com a nuvem. Os tickets continuam visíveis em contingência, mas nenhuma execução será gravada offline.');
  const c=C(),root=$('#ticketExecutionCenter'),sel=x=>root.querySelector(x),od=Number((sel(`[data-odd="${CSS.escape(key)}"]`)?.value||'').replace(',','.')),u=Number((sel(`[data-unit="${CSS.escape(key)}"]`)?.value||'').replace(',','.')),aRaw=(sel(`[data-amt="${CSS.escape(key)}"]`)?.value||'').replace(',','.'),a=aRaw===''?null:Number(aRaw);
  if(!(od>1))return alert('Informe a odd realmente executada (> 1.00).');if(!(u>0))return alert('Informe a stake em unidades.');if(a!=null&&!(a>=0))return alert('Valor R$ inválido.');
  if(!confirm('Registrar que este bilhete foi realmente executado? O MatchIntel não envia aposta para a casa.'))return;
@@ -44,9 +49,13 @@ async function execute(key){
 }
 async function load(){
  const c=C(),root=$('#ticketExecutionCenter');if(!root)return;if(!c)return setTimeout(load,800);
- try{const [ts,hx,ex]=await Promise.all([q(c,'matchintel_daily_tickets',`select=*&ticket_day=eq.${day()}`),q(c,'matchintel_history_progress','select=*&limit=1'),api(c)]),h=hx[0]||{},base=Math.max(Number(h.fixtures||0),...ts.map(t=>Number(t?.metadata?.history?.fixtures||0))),m=Object.fromEntries(ts.map(t=>[t.ticket_type,t])),em=new Map((ex.executions||[]).map(e=>[e.ticket_key,e])),ready=ts.filter(t=>['READY','LOCKED'].includes(t.status)).length,readyOps=ts.filter(t=>t.ticket_type!=='BINGO'&&['READY','LOCKED'].includes(t.status)).length,bingoReady=ts.some(t=>t.ticket_type==='BINGO'&&['READY','LOCKED'].includes(t.status)),releaseTitle=readyOps||bingoReady?`${readyOps} bilhete${readyOps===1?'':'s'} liberado${readyOps===1?'':'s'}${bingoReady?' + 1 Bingo':''}`:'4 perfis monitorados · nenhum bilhete liberado';
- $('#ticketExecutionBadge').textContent=`${ready}/4 READY · ${[...em.values()].filter(e=>e.ticket_day===day()).length} executado(s)`;
- root.innerHTML=`<div class="p10-hero"><div><small>P10 · TICKET RELEASE & EXECUTION CENTER</small><b>${E(releaseTitle)}</b><span>O P10 não cria palpites; recebe os quatro perfis do motor e registra somente o que você realmente executou.</span></div><em>SHADOW / MANUAL</em></div><div class="p10-stats"><span>Primeiro marco<b>${base}/80</b></span><span>P7 histórico<b>${base}/600</b></span><span>Quota<b>${h.quota_daily_remaining??'—'}</b></span><span>Backtest<b>${E(h.backtest_sample_state||'INSUFFICIENT')}</b></span></div><div class="p10-grid">${TYPES.map(k=>card(m[k]||{ticket_type:k,status:'INSUFFICIENT',metadata:{}},em.get(m[k]?.ticket_key),base)).join('')}</div><p class="p10-note">READY/LOCKED abre registro manual. Odd real + stake ficam congeladas no backend. Resultado, lucro, ROI e bankroll entram no P10.1.</p>`;
+ try{const cloud=p24Cloud();const [ts,hx,ex]=await Promise.all([
+   q(c,'matchintel_daily_tickets',`select=*&ticket_day=eq.${day()}`),
+   q(c,'matchintel_history_progress','select=*&limit=1'),
+   cloud?api(c).catch(()=>({executions:[],contingency:true})):Promise.resolve({executions:[],contingency:true})
+ ]),h=hx[0]||{},base=Math.max(Number(h.fixtures||0),...ts.map(t=>Number(t?.metadata?.history?.fixtures||0))),m=Object.fromEntries(ts.map(t=>[t.ticket_type,t])),em=new Map((ex.executions||[]).map(e=>[e.ticket_key,e])),ready=ts.filter(t=>['READY','LOCKED'].includes(t.status)).length,readyOps=ts.filter(t=>t.ticket_type!=='BINGO'&&['READY','LOCKED'].includes(t.status)).length,bingoReady=ts.some(t=>t.ticket_type==='BINGO'&&['READY','LOCKED'].includes(t.status)),releaseTitle=readyOps||bingoReady?`${readyOps} bilhete${readyOps===1?'':'s'} liberado${readyOps===1?'':'s'}${bingoReady?' + 1 Bingo':''}`:'4 perfis monitorados · nenhum bilhete liberado';
+ $('#ticketExecutionBadge').textContent=ex.contingency?`${ready}/4 READY · CONTINGÊNCIA`:`${ready}/4 READY · ${[...em.values()].filter(e=>e.ticket_day===day()).length} executado(s)`;
+ root.innerHTML=`${ex.contingency?'<div class="p10-shadow"><b>CONTINGÊNCIA LOCAL</b> · tickets e critérios continuam visíveis; registro/ledger de execução exige nuvem.</div>':''}<div class="p10-hero"><div><small>P10 · TICKET RELEASE & EXECUTION CENTER</small><b>${E(releaseTitle)}</b><span>O P10 não cria palpites; recebe os quatro perfis do motor e registra somente o que você realmente executou.</span></div><em>SHADOW / MANUAL</em></div><div class="p10-stats"><span>Primeiro marco<b>${base}/80</b></span><span>P7 histórico<b>${base}/600</b></span><span>Quota<b>${h.quota_daily_remaining??'—'}</b></span><span>Backtest<b>${E(h.backtest_sample_state||'INSUFFICIENT')}</b></span></div><div class="p10-grid">${TYPES.map(k=>card(m[k]||{ticket_type:k,status:'INSUFFICIENT',metadata:{}},em.get(m[k]?.ticket_key),base)).join('')}</div><p class="p10-note">READY/LOCKED abre registro manual. Odd real + stake ficam congeladas no backend. Resultado, lucro, ROI e bankroll entram no P10.1.</p>`;
  root.querySelectorAll('[data-exec]').forEach(b=>b.onclick=()=>execute(b.dataset.exec));
  }catch(e){root.innerHTML=`<div class="p10-empty">P10 indisponível · ${E(e.message)}</div>`}
 }

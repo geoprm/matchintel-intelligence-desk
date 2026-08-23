@@ -64,8 +64,15 @@ async function s10SaveBankroll(){
   const b=root.querySelector('#s10SaveBankroll');if(b){b.disabled=true;b.textContent='Salvando…'}
   try{await s10Api(c,'POST',{action:'SET_BANKROLL',initial_amount,initial_units});await s10Load()}catch(e){alert(`Falha ao salvar bankroll: ${e.message}`)}
 }
+/* P24_SETTLEMENT_CONTINGENCY */
+const p24SettlementMode=()=>window.MATCHINTEL_CONTINGENCY?.mode||'cloud';
 async function s10Load(){
   const c=s10Cfg(),root=document.querySelector('#settlementBankrollCenter');if(!root)return;if(!c){setTimeout(s10Load,800);return}
+  if(p24SettlementMode()!=='cloud'){
+    const badge=document.querySelector('#settlementBankrollBadge');if(badge)badge.textContent='P10.1 · PAUSADO EM CONTINGÊNCIA';
+    root.innerHTML='<div class="s10-empty"><strong>Settlement/Bankroll aguardando nuvem</strong><span>O modo local mantém jogos, decisões e tickets visíveis, mas não altera execução financeira nem settlement sem backend auditável.</span></div>';
+    return;
+  }
   try{
     const j=await s10Api(c),s=j.summary||{},settings=j.settings||{},rows=j.executions||[];
     const moneyRoi=Number(s.staked_amount)>0?Number(s.profit_amount||0)/Number(s.staked_amount)*100:null;

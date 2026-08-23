@@ -73,10 +73,17 @@ function l11ProviderRows(providers={}){
   if(!es.length)return '<div class="l11-empty-small">Nenhuma fonte Telegram suficiente para diagnóstico.</div>';
   return es.map(([name,v])=>`<span><b>${l11Esc(name)}</b><small>${Number(v.resolved||0)}/${Number(v.total||0)} resolvidos</small></span>`).join('');
 }
+/* P24_LEARNING_CONTINGENCY */
+const p24LearningMode=()=>window.MATCHINTEL_CONTINGENCY?.mode||'cloud';
 async function l11Load(){
   const c=l11Cfg(),root=document.querySelector('#learningLoopCenter');
   if(!root)return;
   if(!c){setTimeout(l11Load,800);return}
+  if(p24LearningMode()!=='cloud'){
+    const badge=document.querySelector('#learningLoopBadge');if(badge)badge.textContent='P11 · PAUSADO EM CONTINGÊNCIA';
+    root.innerHTML='<div class="l11-empty"><strong>Learning Loop aguardando nuvem</strong><span>O aprendizado auditável não é recalculado offline. A operação local continua sem promover regras ou alterar thresholds.</span></div>';
+    return;
+  }
   try{
     root.innerHTML='<div class="l11-loading">Atualizando Learning Journal…</div>';
     const j=await l11Api(c),s=j.summary||{},a=s.audit||{},p7=s.p7||{},p6=s.p6||{},tg=s.telegram||{},ex=s.execution||{},cl=s.candidate_lab||{},journal=s.journal||[],cands=j.candidates||[];
