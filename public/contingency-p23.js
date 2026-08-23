@@ -154,6 +154,52 @@
     }
   }
 
+  /* P30_1G1_LIFECYCLE_CONTRACT */
+  function relaySnapshotRecent(snap, maxMs=3*60*1000) {
+    const raw = snap?.generated_at || snap?.updated_at || null;
+    const ts = new Date(raw || 0).getTime();
+    const age = Number.isFinite(ts) && ts ? Date.now() - ts : Number.POSITIVE_INFINITY;
+    return age >= -120000 && age <= maxMs;
+  }
+
+  function providerTimeFromLocalMatch(x) {
+    const mi=x?.stats?._matchintel||{}, sm=x?.source_matrix||x?.sourceMatrix||{};
+    const raw=[
+      x?.provider_fetched_at,x?.providerFetchedAt,mi.providerFetchedAt,
+      sm.providerFetchedAt,sm.provider_fetched_at,
+      ...(Array.isArray(sm.observations)?sm.observations.flatMap(o=>[
+        o?.fetchedAt,o?.fetched_at,o?.observedAt,o?.timestamp
+      ]):[])
+    ];
+    const xs=raw.map(v=>new Date(typeof v==='number'&&v<1e12?v*1000:v||0).getTime()).filter(Number.isFinite);
+    return xs.length?new Date(Math.max(...xs)).toISOString():null;
+  }
+
+  function normalizeLocalLifecycle(x) {
+    const sm=x?.source_matrix||x?.sourceMatrix||{};
+    const mi=x?.stats?._matchintel||{};
+    const providerAt=providerTimeFromLocalMatch(x);
+    const observations=Array.isArray(sm?.observations)?sm.observations:[];
+    const independentGroups=new Set(observations.map(o=>o?.independenceGroup||o?.independence_group).filter(Boolean));
+    const sourceCount=independentGroups.size || (Array.isArray(x?.sources)?x.sources.length:0) || 0;
+    return {
+      ...x,
+      match_id:x?.match_id||x?.matchId||x?.id||null,
+      match_key:x?.match_key||x?.matchKey||x?.matchId||x?.id||null,
+      lifecycle_state:String(x?.lifecycle_state||x?.lifecycleState||'ATIVO').toUpperCase(),
+      home_score:x?.home_score??x?.homeScore??null,
+      away_score:x?.away_score??x?.awayScore??null,
+      competition:x?.competition||x?.league||'',
+      provider_fetched_at:x?.provider_fetched_at||x?.providerFetchedAt||providerAt,
+      freshness_basis:x?.freshness_basis||x?.freshnessBasis||mi?.freshnessBasis||sm?.freshnessBasis||null,
+      updated_at:x?.updated_at||x?.updatedAt||mi?.bridgeSyncedAt||null,
+      source_matrix:x?.source_matrix||x?.sourceMatrix||null,
+      data_quality:x?.data_quality??x?.quality??0,
+      independent_sources:x?.independent_sources??sourceCount,
+      conflicts:x?.conflicts??(Array.isArray(sm?.conflicts)?sm.conflicts.length:0)
+    };
+  }
+
   function localRows(url, snap) {
     const table = tableFromUrl(url);
     if (!table || !snap) return null;
@@ -163,10 +209,10 @@
       return snap.status ? [snap.status] : [];
 
     if (table === 'matchintel_match_lifecycle') {
-      const rows = Array.isArray(snap.matches) ? snap.matches : [];
+      const rows = (Array.isArray(snap.matches) ? snap.matches : []).map(normalizeLocalLifecycle);
       const raw = url.searchParams.get('lifecycle_state') || '';
       if (/eq\.ATIVO/i.test(raw))
-        return rows.filter(x => !x?.lifecycle_state || String(x.lifecycle_state).toUpperCase() === 'ATIVO');
+        return rows.filter(x => String(x.lifecycle_state || '').toUpperCase() === 'ATIVO');
       if (/FINALIZADO|HISTORICO/i.test(raw))
         return rows.filter(x => ['FINALIZADO','HISTORICO'].includes(String(x?.lifecycle_state || '').toUpperCase()));
       return rows;
@@ -265,6 +311,29 @@
     const heavyEdgeGet = isSupabase && isGet && /\/functions\/v1\//.test(url.pathname);
 
     if (!isSupabase || !isGet) return nativeFetch(input, init);
+
+    /* P30_1G1_LIFECYCLE_LOCAL_FRESH_FIRST */
+    // A resposta HTTP 200 de system_status nao prova que o lifecycle cloud esta fresco.
+    // No desktop, se o relay local estiver recente, lifecycle usa a verdade local primeiro.
+    // Em mobile/remoto localhost nao responde e o fluxo cai naturalmente para Cloud/cache.
+    if (coreRest && table === 'matchintel_match_lifecycle') {
+      const snap = await loadRelaySnapshot();
+      if (snap && relaySnapshotRecent(snap)) {
+        const rows = localRows(url, snap);
+        if (rows != null) {
+          const local = new Response(JSON.stringify(rows), {
+            status:200,
+            headers:{
+              'content-type':'application/json; charset=utf-8',
+              'x-matchintel-fallback':'local-lifecycle-fresh',
+              'cache-control':'no-store'
+            }
+          });
+          await putCache(url, local);
+          return local;
+        }
+      }
+    }
 
     /* P30_1F_LOCAL_FIRST_CORE_READS */
     // If the UI is already in LOCAL contingency, core operational reads must use
