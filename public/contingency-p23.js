@@ -162,14 +162,38 @@
     return age >= -120000 && age <= maxMs;
   }
 
+  /* P30_1H_PROVIDER_EVIDENCE_RECONCILIATION */
+  function localProviderEvidence(x) {
+    const sm=x?.source_matrix||x?.sourceMatrix||{}, mi=x?.stats?._matchintel||{};
+    return [
+      ...(Array.isArray(x?.providerEvidence)?x.providerEvidence:[]),
+      ...(Array.isArray(x?.provider_evidence)?x.provider_evidence:[]),
+      ...(Array.isArray(mi?.providerEvidence)?mi.providerEvidence:[]),
+      ...(Array.isArray(sm?.observations)?sm.observations:[])
+    ].filter(Boolean);
+  }
+
+  function providerEvidenceTimestamp(v) {
+    const raw=v?.fetchedAt??v?.fetched_at??v?.observedAt??v?.observed_at??v?.timestamp??v;
+    const ts=new Date(typeof raw==='number'&&raw<1e12?raw*1000:raw||0).getTime();
+    return Number.isFinite(ts)&&ts?ts:null;
+  }
+
+  function freshestLocalProviderEvidence(x) {
+    const rows=localProviderEvidence(x)
+      .map(e=>({e,ts:providerEvidenceTimestamp(e)}))
+      .filter(v=>Number.isFinite(v.ts))
+      .sort((a,b)=>b.ts-a.ts);
+    return rows[0]||null;
+  }
+
   function providerTimeFromLocalMatch(x) {
     const mi=x?.stats?._matchintel||{}, sm=x?.source_matrix||x?.sourceMatrix||{};
+    const freshest=freshestLocalProviderEvidence(x);
     const raw=[
       x?.provider_fetched_at,x?.providerFetchedAt,mi.providerFetchedAt,
-      sm.providerFetchedAt,sm.provider_fetched_at,
-      ...(Array.isArray(sm.observations)?sm.observations.flatMap(o=>[
-        o?.fetchedAt,o?.fetched_at,o?.observedAt,o?.timestamp
-      ]):[])
+      mi.provider_fetched_at,sm.providerFetchedAt,sm.provider_fetched_at,
+      freshest?.ts||null
     ];
     const xs=raw.map(v=>new Date(typeof v==='number'&&v<1e12?v*1000:v||0).getTime()).filter(Number.isFinite);
     return xs.length?new Date(Math.max(...xs)).toISOString():null;
@@ -179,6 +203,9 @@
     const sm=x?.source_matrix||x?.sourceMatrix||{};
     const mi=x?.stats?._matchintel||{};
     const providerAt=providerTimeFromLocalMatch(x);
+    const freshestEvidence=freshestLocalProviderEvidence(x);
+    const evidenceSource=String(freshestEvidence?.e?.source||freshestEvidence?.e?.provider||freshestEvidence?.e?.kind||'').toLowerCase();
+    const derivedProviderBasis=providerAt && /(api[-_ ]?football|provider|fixture|statistics|live)/i.test(evidenceSource) ? 'PROVIDER' : null;
     const observations=Array.isArray(sm?.observations)?sm.observations:[];
     const independentGroups=new Set(observations.map(o=>o?.independenceGroup||o?.independence_group).filter(Boolean));
     const sourceCount=independentGroups.size || (Array.isArray(x?.sources)?x.sources.length:0) || 0;
@@ -191,7 +218,8 @@
       away_score:x?.away_score??x?.awayScore??null,
       competition:x?.competition||x?.league||'',
       provider_fetched_at:x?.provider_fetched_at||x?.providerFetchedAt||providerAt,
-      freshness_basis:x?.freshness_basis||x?.freshnessBasis||mi?.freshnessBasis||sm?.freshnessBasis||null,
+      freshness_basis:x?.freshness_basis||x?.freshnessBasis||mi?.freshnessBasis||sm?.freshnessBasis||derivedProviderBasis||null,
+      provider_evidence:Array.isArray(x?.providerEvidence)?x.providerEvidence:(Array.isArray(x?.provider_evidence)?x.provider_evidence:null),
       updated_at:x?.updated_at||x?.updatedAt||mi?.bridgeSyncedAt||null,
       source_matrix:x?.source_matrix||x?.sourceMatrix||null,
       data_quality:x?.data_quality??x?.quality??0,
