@@ -1,5 +1,5 @@
-const CACHE="matchintel-shell-p22-stability-v1";
-const ASSETS=["/","/index.html","/styles.css","/redesign-p12.css","/app.js","/daily-tickets.js","/performance-lab.js","/backtest-lab.js","/value-board.js","/signal-history.js","/notification-recovery.js","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/visual-intake-p13.css","/visual-intake-p13.js"];
+const CACHE="matchintel-shell-p23-contingency-v1";
+const ASSETS=["/","/index.html","/styles.css","/redesign-p12.css","/app.js","/daily-tickets.js","/performance-lab.js","/backtest-lab.js","/value-board.js","/signal-history.js","/notification-recovery.js","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/visual-intake-p13.css","/visual-intake-p13.js","/contingency-p23.js","/contingency-p23.css"];
 
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));

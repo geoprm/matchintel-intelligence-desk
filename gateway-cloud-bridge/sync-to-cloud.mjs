@@ -1,13 +1,60 @@
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-const VERSION="3.1-P16-DECISION-ID-CANONICAL";
+const VERSION="3.3-P23-CONTINGENCY-RELAY";
 const SIGNAL_TTL_MS=10*60*1000;
 const DECISION_TTL_MS=10*60*1000;
 const FUTURE_TOLERANCE_MS=2*60*1000;
+
 const here=path.dirname(fileURLToPath(import.meta.url));
+
+/* P23_LOCAL_CONTINGENCY_RELAY */
+const P23_RELAY_PORT=8788;
+const p23SnapshotFile=path.join(here,".data","contingency-snapshot-p23.json");
+fs.mkdirSync(path.dirname(p23SnapshotFile),{recursive:true});
+let p23LatestSnapshot=null;
+try{
+  const x=JSON.parse(fs.readFileSync(p23SnapshotFile,"utf8"));
+  if(x&&typeof x==="object")p23LatestSnapshot=x;
+}catch{}
+function p23PublishLocal(snapshot){
+  p23LatestSnapshot={...snapshot,ok:true,generated_at:new Date().toISOString(),bridge_version:VERSION};
+  try{fs.writeFileSync(p23SnapshotFile,JSON.stringify(p23LatestSnapshot))}catch{}
+}
+function p23Cors(res,req){
+  res.setHeader("Access-Control-Allow-Origin",req.headers.origin||"*");
+  res.setHeader("Vary","Origin");
+  res.setHeader("Access-Control-Allow-Methods","GET,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers","Accept,Content-Type");
+  res.setHeader("Access-Control-Allow-Private-Network","true");
+  res.setHeader("Cross-Origin-Resource-Policy","cross-origin");
+  res.setHeader("Cache-Control","no-store");
+}
+const p23Relay=http.createServer((req,res)=>{
+  p23Cors(res,req);
+  if(req.method==="OPTIONS"){res.writeHead(204);res.end();return}
+  if(req.method!=="GET"){res.writeHead(405);res.end("method not allowed");return}
+  if(req.url?.startsWith("/health")){
+    const s=p23LatestSnapshot;
+    res.writeHead(200,{"content-type":"application/json; charset=utf-8"});
+    res.end(JSON.stringify({ok:true,relay:"P23",updated_at:s?.generated_at||null,matches:s?.matches?.length||0,signals:s?.signals?.length||0,events:s?.events?.length||0}));
+    return;
+  }
+  if(req.url?.startsWith("/snapshot")){
+    if(!p23LatestSnapshot){res.writeHead(503,{"content-type":"application/json"});res.end(JSON.stringify({ok:false,error:"snapshot_unavailable"}));return}
+    res.writeHead(200,{"content-type":"application/json; charset=utf-8"});
+    res.end(JSON.stringify({ok:true,snapshot:p23LatestSnapshot}));
+    return;
+  }
+  res.writeHead(200,{"content-type":"text/plain; charset=utf-8"});
+  res.end("MatchIntel P23 Local Contingency Relay");
+});
+p23Relay.on("error",e=>console.error("P23 relay:",e.message));
+p23Relay.listen(P23_RELAY_PORT,"127.0.0.1",()=>console.log("P23 relay local: http://127.0.0.1:"+P23_RELAY_PORT));
+
 
 function parseEnv(file){
   const out={}; if(!fs.existsSync(file)) return out;
@@ -418,6 +465,8 @@ async function tick(){
   const prelive=matches.filter(m=>m.state==="PRELIVE").length,live=matches.filter(m=>m.state==="LIVE").length;
   const preliveCached=matches.filter(m=>m?.stats?._matchintel?.scheduleCache).length;
   const status={id:"main",gateway_online:Boolean(statusR),telegram_connected:telegramEvidence,auto_scan_active:scanFlag===null?(matches.length>0):scanFlag,shadow_mode:Boolean(statusR?.shadow_mode??statusR?.shadowMode??radar?.shadowMode??true),api_provider:provider,quota_daily_remaining:num(statusR?.quota_daily_remaining,statusR?.quotaDailyRemaining,radar?.quotaDailyRemaining),independent_sources:num(statusR?.independent_sources,statusR?.independentSources,radar?.independentSources)||0,last_sync_at:new Date().toISOString(),version:`${text(statusR?.version,radar?.version,"gateway")}|bridge-${VERSION}`};
+
+  p23PublishLocal({matches,events,signals,status,extras:{tickets:ticketsR,value:valueR,performance:performanceR,backtest:backtestR,history:historyR,decisions:decisionsR}});
 
   const r=await fetch(ingestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({matches,events,signals,status}),signal:AbortSignal.timeout(12000)});
   const raw=await r.text();if(!r.ok)throw new Error(`Cloud ${r.status}: ${raw}`);

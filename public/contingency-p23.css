@@ -1,0 +1,34 @@
+
+.p23-contingency{
+  margin:0 0 12px 0;
+  padding:10px 14px;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:14px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:12px;
+  line-height:1.35;
+  backdrop-filter:blur(12px);
+}
+.p23-contingency.hidden{display:none}
+.p23-contingency strong{font-size:11px;letter-spacing:.08em}
+.p23-contingency span{opacity:.82}
+.p23-contingency.local{
+  background:rgba(31,211,143,.07);
+  border-color:rgba(31,211,143,.28);
+  color:#8ff0c9;
+}
+.p23-contingency.cache{
+  background:rgba(240,190,70,.07);
+  border-color:rgba(240,190,70,.28);
+  color:#efd789;
+}
+.p23-contingency.bad{
+  background:rgba(255,87,87,.07);
+  border-color:rgba(255,87,87,.28);
+  color:#ff9e9e;
+}
+@media(max-width:720px){
+  .p23-contingency{margin:0 12px 10px;align-items:flex-start;flex-direction:column;gap:3px}
+}
