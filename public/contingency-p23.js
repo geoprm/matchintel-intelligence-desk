@@ -266,6 +266,17 @@
 
     if (!isSupabase || !isGet) return nativeFetch(input, init);
 
+    /* P30_1F_LOCAL_FIRST_CORE_READS */
+    // If the UI is already in LOCAL contingency, core operational reads must use
+    // the fresh relay snapshot first. A cloud HTTP 200 can still be semantically
+    // stale/empty and must not hide fresher LIVE truth from this computer.
+    // System status is intentionally excluded so it can keep probing cloud and
+    // automatically restore state.mode='cloud' when the cloud is healthy again.
+    if (coreRest && state.mode === 'local' && table !== 'matchintel_system_status') {
+      const local = await relayResponse(url);
+      if (local) return local;
+    }
+
     if (Date.now() < Number(state.circuitUntil || 0)) {
       if (coreRest) {
         const fb = await fallbackCore(url);
