@@ -3,8 +3,30 @@ const TYPES=['SAFETY','BALANCED','VALUE','BINGO'],META={SAFETY:['🛡️','Segur
 const day=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),o=Object.fromEntries(p.map(x=>[x.type,x.value]));return `${o.year}-${o.month}-${o.day}`};
 const H=c=>({apikey:c.SUPABASE_KEY,Authorization:`Bearer ${c.SUPABASE_KEY}`}),pct=v=>Number.isFinite(Number(v))?`${Number(v).toFixed(1)}%`:'—',odd=v=>Number(v)>1?Number(v).toFixed(2):'—';
 function dev(){let x=localStorage.getItem('matchintel-p10-device');if(!x){x=(crypto.randomUUID?.()||`${Date.now()}_${Math.random()}`).replace(/[^a-zA-Z0-9_-]/g,'_');localStorage.setItem('matchintel-p10-device',x)}return x}
-async function q(c,t,p){const r=await fetch(`${c.SUPABASE_URL}/rest/v1/${t}?${p}`,{headers:H(c),cache:'no-store'});if(!r.ok)throw new Error(`${t}: HTTP ${r.status}`);return r.json()}
-async function api(c,method='GET',body){const h={...H(c),'x-matchintel-device':dev()};if(body)h['content-type']='application/json';const r=await fetch(`${c.SUPABASE_URL}/functions/v1/matchintel-ticket-execution`,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`HTTP ${r.status}`);return j}
+async function q(c,t,p){const r=await fetch(`${c.SUPABASE_URL}/rest/v1/${t}?${p}`,{headers:H(c),cache:'no-store',signal:AbortSignal.timeout(7000)});if(!r.ok)throw new Error(`${t}: HTTP ${r.status}`);return r.json()}
+async function api(c,method='GET',body){const h={...H(c),'x-matchintel-device':dev()};if(body)h['content-type']='application/json';const r=await fetch(`${c.SUPABASE_URL}/functions/v1/matchintel-ticket-execution`,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(7000)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`HTTP ${r.status}`);return j}
+
+/* P22_CLOUD_LOAD_GOVERNOR */
+const P22T_LEASE_KEY='matchintel-p22-heavy-leader';
+const P22T_TAB_ID=sessionStorage.getItem('matchintel-p22-tab')||(()=>{
+  const id=(crypto.randomUUID?.()||String(Date.now())+'_'+Math.random().toString(36).slice(2));
+  sessionStorage.setItem('matchintel-p22-tab',id); return id;
+})();
+function P22T_leader(){
+  if(document.hidden)return false;
+  const now=Date.now();
+  try{
+    const cur=JSON.parse(localStorage.getItem(P22T_LEASE_KEY)||'null');
+    if(!cur||cur.expires<now||cur.id===P22T_TAB_ID){
+      localStorage.setItem(P22T_LEASE_KEY,JSON.stringify({id:P22T_TAB_ID,expires:now+45000}));
+      return true;
+    }
+    return false;
+  }catch{return true}
+}
+
+let p22TicketBusy=false;
+
 function fmt(v){try{return new Date(v).toLocaleString('pt-BR',{timeZone:'America/Bahia',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch{return '—'}}
 function leg(s){return `<li><div><b>${E(s.home)} × ${E(s.away)}</b><small>${E(s.market_label||s.market||'mercado')}</small></div><span>${pct(s.probability)}</span></li>`}
 function card(t,e,base){
@@ -28,4 +50,15 @@ async function load(){
  root.querySelectorAll('[data-exec]').forEach(b=>b.onclick=()=>execute(b.dataset.exec));
  }catch(e){root.innerHTML=`<div class="p10-empty">P10 indisponível · ${E(e.message)}</div>`}
 }
-window.addEventListener('DOMContentLoaded',()=>{load();setInterval(load,30000)});
+/* P22_TICKET_SINGLE_FLIGHT */
+const p22TicketRawLoad=load;
+load=async function(){
+  if(!P22T_leader()||p22TicketBusy)return;
+  p22TicketBusy=true;
+  try{return await p22TicketRawLoad()}finally{p22TicketBusy=false}
+};
+window.addEventListener('DOMContentLoaded',()=>{
+  load();
+  setInterval(load,180000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+});

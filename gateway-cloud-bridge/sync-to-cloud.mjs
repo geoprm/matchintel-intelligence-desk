@@ -429,7 +429,7 @@ async function tick(){
   const newLinks=linkRows.filter(x=>x?.link_key&&!seen.linkForwarded[x.link_key]).slice(0,200);
   if(newQuota.length||newLinks.length){
     try{
-      const or=await fetch(observabilityIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({quota_audit:newQuota,telegram_links:newLinks}),signal:AbortSignal.timeout(12000)});
+      const or=await fetch(observabilityIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({quota_audit:newQuota,telegram_links:newLinks}),signal:AbortSignal.timeout(6000)});
       const ot=await or.text();if(!or.ok)throw new Error(`ObservabilityCloud ${or.status}: ${ot}`);
       for(const x of newQuota)seen.quotaForwarded[x.request_id]=Date.now();
       for(const x of newLinks)seen.linkForwarded[x.link_key]=Date.now();
@@ -443,14 +443,14 @@ async function tick(){
   let ticketCloud={};
   if(tickets.length){
     try{
-      const tr=await fetch(ticketIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({tickets}),signal:AbortSignal.timeout(12000)});
+      const tr=await fetch(ticketIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({tickets}),signal:AbortSignal.timeout(6000)});
       const tt=await tr.text();if(!tr.ok)throw new Error(`TicketCloud ${tr.status}: ${tt}`);try{ticketCloud=JSON.parse(tt)}catch{}
     }catch(e){console.error("tickets cloud:",e.message)}
   }
   const opportunities=Array.isArray(valueR?.opportunities)?valueR.opportunities:[];
   if(opportunities.length){
     try{
-      const vr=await fetch(valueIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({opportunities}),signal:AbortSignal.timeout(12000)});
+      const vr=await fetch(valueIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({opportunities}),signal:AbortSignal.timeout(6000)});
       const vt=await vr.text();if(!vr.ok)throw new Error(`ValueCloud ${vr.status}: ${vt}`);
     }catch(e){console.error("value cloud:",e.message)}
   }
@@ -458,14 +458,14 @@ async function tick(){
   const perfSnapshot=performanceR?.summary&&typeof performanceR.summary==="object"?performanceR.summary:null;
   if(perfSnapshot){
     try{
-      const pr=await fetch(performanceIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({records:perfRecords,snapshot:perfSnapshot}),signal:AbortSignal.timeout(12000)});
+      const pr=await fetch(performanceIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({records:perfRecords,snapshot:perfSnapshot}),signal:AbortSignal.timeout(6000)});
       const pt=await pr.text();if(!pr.ok)throw new Error(`PerformanceCloud ${pr.status}: ${pt}`);
     }catch(e){console.error("performance cloud:",e.message)}
   }
   const backtestRun=backtestR&&typeof backtestR==="object"?backtestR:null;
   if(backtestRun?.generated_at){
     try{
-      const br=await fetch(backtestIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({run:backtestRun}),signal:AbortSignal.timeout(12000)});
+      const br=await fetch(backtestIngestUrl,{method:"POST",headers:{"content-type":"application/json","x-matchintel-key":ingestKey},body:JSON.stringify({run:backtestRun}),signal:AbortSignal.timeout(6000)});
       const bt=await br.text();if(!br.ok)throw new Error(`BacktestCloud ${br.status}: ${bt}`);
     }catch(e){console.error("backtest cloud:",e.message)}
   }
@@ -491,5 +491,12 @@ function deepSignalArrays(root){if(!root||typeof root!=="object")return[];const 
 
 console.log(`MatchIntel Cloud Bridge v${VERSION} ativo | P14 DECISION PIPELINE + P11 LIVE TRUTH | intervalo ${every/1000}s`);
 console.log("P14: decisões do Radar/Decision Ledger são transportadas sem renovar freshness; probabilidade nunca usa decision.score como substituto.");
-tick().catch(e=>console.error("sync:",e.message));
-setInterval(()=>tick().catch(e=>console.error("sync:",e.message)),every);
+/* P22_BRIDGE_SINGLE_FLIGHT */
+let p22TickRunning=false;
+async function p22Tick(){
+  if(p22TickRunning){console.log(new Date().toLocaleTimeString(),"P22 bridge: ciclo anterior ainda ativo; skip");return}
+  p22TickRunning=true;
+  try{await tick()}finally{p22TickRunning=false}
+}
+p22Tick().catch(e=>console.error("sync:",e.message));
+setInterval(()=>p22Tick().catch(e=>console.error("sync:",e.message)),every);

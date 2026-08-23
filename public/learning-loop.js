@@ -6,8 +6,30 @@ const l11Pct=v=>v==null||!Number.isFinite(Number(v))?'—':`${Number(v).toFixed(
 const l11StatusLabel=s=>({WAITING_AUDIT:'AGUARDANDO BASE AUDITÁVEL',LEARNING:'APRENDENDO',CANDIDATES_AVAILABLE:'PADRÕES EM TESTE',REVIEW_REQUIRED:'CANDIDATO PARA REVISÃO'})[s]||s||'—';
 const l11Tone=s=>({OBSERVAR:'observe',TESTAR:'test',CANDIDATO:'candidate',REJEITADO:'reject'})[s]||'observe';
 
+
+/* P22_CLOUD_LOAD_GOVERNOR */
+const P22L_LEASE_KEY='matchintel-p22-heavy-leader';
+const P22L_TAB_ID=sessionStorage.getItem('matchintel-p22-tab')||(()=>{
+  const id=(crypto.randomUUID?.()||String(Date.now())+'_'+Math.random().toString(36).slice(2));
+  sessionStorage.setItem('matchintel-p22-tab',id); return id;
+})();
+function P22L_leader(){
+  if(document.hidden)return false;
+  const now=Date.now();
+  try{
+    const cur=JSON.parse(localStorage.getItem(P22L_LEASE_KEY)||'null');
+    if(!cur||cur.expires<now||cur.id===P22L_TAB_ID){
+      localStorage.setItem(P22L_LEASE_KEY,JSON.stringify({id:P22L_TAB_ID,expires:now+45000}));
+      return true;
+    }
+    return false;
+  }catch{return true}
+}
+
+let p22LearningBusy=false;
+
 async function l11Api(c){
-  const r=await fetch(`${c.SUPABASE_URL}/functions/v1/matchintel-learning-loop`,{headers:l11Hdr(c),cache:'no-store'});
+  const r=await fetch(`${c.SUPABASE_URL}/functions/v1/matchintel-learning-loop`,{headers:l11Hdr(c),cache:'no-store',signal:AbortSignal.timeout(8000)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok||!j?.ok)throw new Error(j?.error||`HTTP ${r.status}`);
   return j;
@@ -86,4 +108,14 @@ async function l11Load(){
       <p class="l11-note">P11 usa cronologia estrita e deduplica pela primeira previsão de cada match+market. Previsões pós-evento, resultados UNSUPPORTED e sinais Telegram não resolvidos não viram “aprendizado positivo”. ROI só aparece quando existem odds realmente observadas.</p>`;
   }catch(e){root.innerHTML=`<div class="l11-empty"><strong>P11 indisponível</strong><span>${l11Esc(e.message)}</span></div>`}
 }
-window.addEventListener('DOMContentLoaded',()=>{l11Load();setInterval(l11Load,300000)});
+/* P22_LEARNING_SINGLE_FLIGHT */
+const p22LearningRaw=l11Load;
+l11Load=async function(){
+  if(!P22L_leader()||p22LearningBusy)return;
+  p22LearningBusy=true;
+  try{return await p22LearningRaw()}finally{p22LearningBusy=false}
+};
+window.addEventListener('DOMContentLoaded',()=>{
+  setTimeout(l11Load,90000);
+  setInterval(l11Load,600000);
+});

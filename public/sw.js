@@ -1,4 +1,4 @@
-const CACHE="matchintel-shell-p21-cloud-resilience-v1";
+const CACHE="matchintel-shell-p22-stability-v1";
 const ASSETS=["/","/index.html","/styles.css","/redesign-p12.css","/app.js","/daily-tickets.js","/performance-lab.js","/backtest-lab.js","/value-board.js","/signal-history.js","/notification-recovery.js","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/visual-intake-p13.css","/visual-intake-p13.js"];
 
 self.addEventListener("install",e=>{

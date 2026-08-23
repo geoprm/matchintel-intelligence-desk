@@ -5,11 +5,33 @@ function s10Device(){let v=localStorage.getItem('matchintel-p10-device');if(v)re
 async function s10Api(c,method='GET',body=null){
   const h={...s10Hdr(c),'x-matchintel-device':s10Device()};
   if(body)h['content-type']='application/json';
-  const r=await fetch(`${c.SUPABASE_URL}/functions/v1/matchintel-ticket-execution`,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const r=await fetch(`${c.SUPABASE_URL}/functions/v1/matchintel-ticket-execution`,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(7000)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j?.error||`HTTP ${r.status}`);
   return j;
 }
+
+/* P22_CLOUD_LOAD_GOVERNOR */
+const P22S_LEASE_KEY='matchintel-p22-heavy-leader';
+const P22S_TAB_ID=sessionStorage.getItem('matchintel-p22-tab')||(()=>{
+  const id=(crypto.randomUUID?.()||String(Date.now())+'_'+Math.random().toString(36).slice(2));
+  sessionStorage.setItem('matchintel-p22-tab',id); return id;
+})();
+function P22S_leader(){
+  if(document.hidden)return false;
+  const now=Date.now();
+  try{
+    const cur=JSON.parse(localStorage.getItem(P22S_LEASE_KEY)||'null');
+    if(!cur||cur.expires<now||cur.id===P22S_TAB_ID){
+      localStorage.setItem(P22S_LEASE_KEY,JSON.stringify({id:P22S_TAB_ID,expires:now+45000}));
+      return true;
+    }
+    return false;
+  }catch{return true}
+}
+
+let p22SettlementBusy=false;
+
 const s10Num=(v,d=2)=>Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
 const s10Pct=v=>v==null||!Number.isFinite(Number(v))?'—':`${Number(v).toFixed(2)}%`;
 const s10Money=v=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -67,4 +89,15 @@ async function s10Load(){
     root.querySelector('#s10SaveBankroll')?.addEventListener('click',s10SaveBankroll);
   }catch(e){root.innerHTML=`<div class="s10-empty">P10.1 indisponível · ${s10Esc(e.message)}</div>`}
 }
-window.addEventListener('DOMContentLoaded',()=>{s10Load();setInterval(s10Load,30000)});
+/* P22_SETTLEMENT_SINGLE_FLIGHT */
+const p22SettlementRaw=s10Load;
+s10Load=async function(){
+  if(!P22S_leader()||p22SettlementBusy)return;
+  p22SettlementBusy=true;
+  try{return await p22SettlementRaw()}finally{p22SettlementBusy=false}
+};
+window.addEventListener('DOMContentLoaded',()=>{
+  setTimeout(s10Load,45000);
+  setInterval(s10Load,300000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(s10Load,15000)});
+});
