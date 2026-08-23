@@ -1,0 +1,278 @@
+/* ==========================================================================
+   MATCHINTEL P31D — SPECTRUM PRODUCT UI
+   Visual consolidation: emerald + cyan + amber + violet.
+   ========================================================================== */
+:root{
+  --s-bg:#071016;
+  --s-bg2:#08141a;
+  --s-surface:#0b1a1d;
+  --s-surface2:#0d2022;
+  --s-line:rgba(147,182,181,.13);
+  --s-line2:rgba(147,182,181,.22);
+  --s-text:#f5f8f7;
+  --s-muted:#8da2a0;
+  --s-emerald:#45e6a4;
+  --s-cyan:#55c8e8;
+  --s-amber:#efc561;
+  --s-violet:#a78bfa;
+  --s-red:#ff737c;
+  --s-radius:20px;
+  --s-shadow:0 20px 65px rgba(0,0,0,.25);
+}
+
+html{background:var(--s-bg)!important}
+body{
+  background:
+    radial-gradient(760px 440px at 16% -8%,rgba(69,230,164,.08),transparent 66%),
+    radial-gradient(760px 430px at 93% 15%,rgba(85,200,232,.055),transparent 68%),
+    linear-gradient(180deg,#071016,#060d12 75%)!important;
+}
+.app{max-width:1420px!important;padding-left:24px!important;padding-right:24px!important}
+.topbar{
+  padding:16px 0 15px!important;
+  background:linear-gradient(180deg,rgba(7,16,22,.98),rgba(7,16,22,.92),rgba(7,16,22,.68))!important;
+  border-bottom:1px solid rgba(147,182,181,.07);
+}
+.brand{gap:14px!important}
+.logo{
+  width:48px!important;height:48px!important;border-radius:15px!important;
+  border-color:rgba(69,230,164,.34)!important;
+  background:
+    radial-gradient(circle at 30% 20%,rgba(85,200,232,.12),transparent 60%),
+    rgba(69,230,164,.055)!important;
+  color:var(--s-emerald)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.015),0 10px 35px rgba(0,0,0,.18)
+}
+.brand h1{font-size:19px!important;letter-spacing:-.025em}
+.brand small{color:#7f9897!important;letter-spacing:.12em!important;text-transform:uppercase}
+
+.status-row{gap:8px!important}
+.status-row .pill{
+  min-height:37px!important;
+  display:inline-flex!important;align-items:center!important;gap:7px!important;
+  padding:0 13px!important;
+  border:1px solid var(--s-line)!important;
+  background:rgba(8,22,25,.78)!important;
+  color:#a3b5b2!important;
+  font-size:10px!important;font-weight:800!important
+}
+.status-row .pill::before{
+  content:"";width:6px;height:6px;border-radius:999px;background:#697d7a
+}
+.status-row .pill[data-mi-tone="operation"]{
+  border-color:rgba(69,230,164,.25)!important;color:#d7ffed!important
+}
+.status-row .pill[data-mi-tone="operation"]::before{background:var(--s-emerald)}
+.status-row .pill[data-mi-tone="data"]{
+  border-color:rgba(85,200,232,.28)!important;color:#d8f6ff!important
+}
+.status-row .pill[data-mi-tone="data"]::before{background:var(--s-cyan)}
+.status-row .pill[data-mi-tone="warning"]{
+  border-color:rgba(239,197,97,.30)!important;color:#ffe2a0!important
+}
+.status-row .pill[data-mi-tone="warning"]::before{background:var(--s-amber)}
+.status-row .pill[data-mi-tone="intel"]{
+  border-color:rgba(167,139,250,.26)!important;color:#e5dcff!important
+}
+.status-row .pill[data-mi-tone="intel"]::before{background:var(--s-violet)}
+.status-row .pill[data-mi-tone="bad"]{
+  border-color:rgba(255,115,124,.28)!important;color:#ffc8cc!important
+}
+.status-row .pill[data-mi-tone="bad"]::before{background:var(--s-red)}
+
+/* Sidebar / desktop nav */
+.bottom{
+  background:rgba(6,15,19,.94)!important;
+  border-color:rgba(147,182,181,.10)!important;
+  box-shadow:0 -10px 45px rgba(0,0,0,.15)
+}
+.navbtn{color:#748a88!important}
+.navbtn.active{
+  color:var(--s-emerald)!important;
+  background:rgba(69,230,164,.055)!important
+}
+.navbtn[data-screen="signals"].active{color:var(--s-cyan)!important;background:rgba(85,200,232,.055)!important}
+.navbtn[data-screen="history"].active{color:var(--s-violet)!important;background:rgba(167,139,250,.055)!important}
+.plus{
+  border-color:rgba(69,230,164,.35)!important;
+  background:linear-gradient(145deg,#3ee29e,#61e8c0)!important;
+  box-shadow:0 9px 32px rgba(69,230,164,.17)!important
+}
+
+/* Remove leftover dev ribbons from older preview layers. */
+#p31-preview-chip{display:none!important}
+
+/* Titles: more product, less engineering console. */
+.section-title{
+  margin-top:25px!important;margin-bottom:10px!important;
+  padding:0 2px 8px!important;
+  border-bottom:1px solid rgba(147,182,181,.075)
+}
+.section-title h2{
+  color:#dce6e3!important;font-size:12px!important;letter-spacing:.115em!important
+}
+.section-title span{color:#6f8582!important}
+
+/* Generic product surfaces */
+.card,.lab-shell,
+#dailyDecisionCenter,#ticketExecutionCenter,#settlementBankrollCenter,
+#valueBoard,#learningLoopCenter,#historyExpansion,
+#backendAlertCenter,#smartAlertCenter,#telegramConvergence,
+#sourceList,#signalList,#historyList{
+  border-color:rgba(147,182,181,.11)!important;
+  box-shadow:none!important
+}
+
+/* HOME P31 */
+#p31-executive-home .p31x-shell{
+  border-color:rgba(147,182,181,.12)!important;
+  background:
+    radial-gradient(circle at 78% -15%,rgba(85,200,232,.08),transparent 31rem),
+    radial-gradient(circle at 12% 120%,rgba(69,230,164,.07),transparent 28rem),
+    linear-gradient(145deg,rgba(10,27,30,.97),rgba(6,17,21,.96))!important;
+  box-shadow:var(--s-shadow)!important
+}
+#p31-executive-home .p31x-main,
+#p31-executive-home .p31x-snapshot{
+  border-color:rgba(147,182,181,.10)!important;
+  background:rgba(5,17,20,.50)!important
+}
+#p31-executive-home .p31x-title{
+  max-width:710px!important;
+  font-size:clamp(31px,3.15vw,48px)!important;
+  letter-spacing:-.044em!important
+}
+#p31-executive-home .p31x-eyebrow{color:var(--s-emerald)!important}
+#p31-executive-home .p31x-mode{
+  color:#bfeef8!important;border-color:rgba(85,200,232,.19)!important;
+  background:rgba(85,200,232,.045)!important
+}
+#p31-executive-home .p31x-btn.primary{
+  background:linear-gradient(180deg,#64eebc,#42df9f)!important
+}
+#p31-executive-home .p31x-btn:not(.primary):nth-child(2){
+  border-color:rgba(85,200,232,.22)!important;color:#cceff7!important
+}
+#p31-executive-home .p31x-btn:not(.primary):nth-child(3){
+  border-color:rgba(167,139,250,.21)!important;color:#ded6fa!important
+}
+#p31-executive-home .p31x-metric{
+  border-color:rgba(147,182,181,.09)!important;
+  background:linear-gradient(145deg,rgba(9,26,27,.60),rgba(4,15,18,.58))!important
+}
+#p31-executive-home .p31x-metric:nth-child(1) b{color:var(--s-emerald)!important}
+#p31-executive-home .p31x-metric:nth-child(2) b{color:var(--s-cyan)!important}
+#p31-executive-home .p31x-metric:nth-child(3) b{color:#eef4f2!important}
+#p31-executive-home .p31x-metric:nth-child(4) b{color:var(--s-amber)!important}
+
+/* LIVE: live brief uses semantic spectrum. */
+#p31c-live-brief{
+  border-color:rgba(147,182,181,.12)!important;
+  background:
+    radial-gradient(circle at 85% -10%,rgba(85,200,232,.075),transparent 27rem),
+    linear-gradient(145deg,rgba(10,28,30,.97),rgba(6,17,21,.95))!important
+}
+#p31c-live-brief .p31c1-kicker{color:var(--s-cyan)!important}
+#p31c-live-brief .p31c1-metric{border-color:rgba(147,182,181,.09)!important}
+#p31c-live-brief .p31c1-metric:nth-child(1) b{color:var(--s-emerald)!important}
+#p31c-live-brief .p31c1-metric:nth-child(2) b{color:var(--s-cyan)!important}
+#p31c-live-brief .p31c1-metric:nth-child(3) b{color:var(--s-red)!important}
+#p31c-live-brief .p31c1-metric:nth-child(4) b{color:var(--s-amber)!important}
+
+#liveOperationsCenter{
+  border-color:rgba(85,200,232,.13)!important;
+  background:linear-gradient(145deg,rgba(8,24,28,.74),rgba(5,16,19,.61))!important
+}
+#liveOperationsCenter .lo-match{
+  position:relative;
+  border-color:rgba(147,182,181,.10)!important;
+  background:linear-gradient(140deg,rgba(10,29,29,.78),rgba(5,17,20,.72))!important
+}
+#liveOperationsCenter .lo-match::before{
+  content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:0 3px 3px 0;
+  background:#738885
+}
+#liveOperationsCenter .lo-match.priority::before,
+#liveOperationsCenter .lo-match.watch::before{background:var(--s-emerald)}
+#liveOperationsCenter .lo-match.observe::before{background:var(--s-cyan)}
+#liveOperationsCenter .lo-match.degraded::before{background:var(--s-amber)}
+#liveOperationsCenter .lo-match.avoid::before,
+#liveOperationsCenter .lo-match.stale::before{background:var(--s-red)}
+#liveOperationsCenter .lo-fresh.fresh{color:var(--s-emerald)!important;border-color:rgba(69,230,164,.26)!important}
+#liveOperationsCenter .lo-fresh.degraded{color:var(--s-amber)!important;border-color:rgba(239,197,97,.25)!important}
+#liveOperationsCenter .lo-fresh.stale,
+#liveOperationsCenter .lo-fresh.unknown{color:var(--s-red)!important;border-color:rgba(255,115,124,.24)!important}
+#liveOperationsCenter .lo-momentbar i{
+  background:linear-gradient(90deg,var(--s-cyan),var(--s-emerald))!important
+}
+
+/* Radar distinct from Live Operations. */
+#liveFilters button.active{
+  background:var(--s-cyan)!important;border-color:var(--s-cyan)!important;color:#04161b!important
+}
+#liveList{
+  border-color:rgba(85,200,232,.11)!important;
+  background:linear-gradient(145deg,rgba(7,23,27,.66),rgba(4,15,18,.57))!important
+}
+
+/* Signals get their own cyan identity. */
+#signals.screen.active>.section-title h2{color:#d6f4fb!important}
+#signals.screen.active .filters button.active{
+  background:var(--s-cyan)!important;border-color:var(--s-cyan)!important;color:#03151a!important
+}
+#signals.screen.active #backendAlertCenter,
+#signals.screen.active #smartAlertCenter,
+#signals.screen.active #telegramConvergence,
+#signals.screen.active #signalList,
+#signals.screen.active #sourceList{
+  border-color:rgba(85,200,232,.105)!important;
+  background:linear-gradient(145deg,rgba(7,23,27,.64),rgba(4,15,18,.56))!important
+}
+
+/* History gets a calm violet identity. */
+#history.screen.active>.section-title h2{color:#e1dafa!important}
+#history.screen.active #historyList{
+  border-color:rgba(167,139,250,.105)!important;
+  background:linear-gradient(145deg,rgba(18,18,29,.62),rgba(7,14,18,.58))!important
+}
+
+/* PWA controls */
+.install{
+  border-color:rgba(239,197,97,.24)!important;
+  background:rgba(239,197,97,.045)!important;color:#f0d28a!important
+}
+.install.alerts{
+  border-color:rgba(85,200,232,.19)!important;color:#bfeaf5!important;
+  background:rgba(85,200,232,.04)!important
+}
+.alert-status{
+  border-left:2px solid rgba(85,200,232,.35);
+  background:rgba(85,200,232,.025);
+  padding:10px 13px!important;border-radius:0 12px 12px 0
+}
+
+@media(min-width:900px){
+  body .bottom{
+    top:136px!important;
+    bottom:auto!important;
+    left:max(18px,calc((100vw - min(1420px,100vw - 48px))/2 - 92px))!important;
+    right:auto!important;
+    width:78px!important;
+    border:1px solid rgba(147,182,181,.11)!important;
+    border-radius:27px!important;
+    padding:11px 8px!important;
+    background:rgba(6,16,20,.88)!important;
+  }
+  body .bottom-inner{
+    display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important
+  }
+  body .bottom .navbtn{width:60px!important;min-height:67px!important}
+  body .bottom .plus{margin-top:4px!important}
+}
+@media(max-width:760px){
+  .app{padding-left:11px!important;padding-right:11px!important}
+  .topbar{align-items:flex-start!important;gap:12px!important}
+  .brand h1{font-size:15px!important}
+  .logo{width:42px!important;height:42px!important}
+  .status-row .pill{min-height:32px!important;padding:0 9px!important;font-size:9px!important}
+}
