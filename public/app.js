@@ -129,10 +129,19 @@ const P11059_CACHE_KEY="matchintel-cache-p11059";
 const P11059_DATA_CACHE_MAX_MS=5*60*1000;
 const P11059_STATUS_CACHE_MAX_MS=90*1000;
 
+const P21_CLOUD_TIMEOUT_MS=7000;
+let p21StatusRead={mode:"checking",error:null,lastOkAt:0};
 async function q(table, params=""){
-  const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`,{headers,cache:"no-store"});
-  if(!r.ok) throw new Error(`${table}: HTTP ${r.status}`);
-  return r.json();
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),P21_CLOUD_TIMEOUT_MS);
+  try{
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`,{headers,cache:"no-store",signal:ctrl.signal});
+    if(!r.ok) throw new Error(`${table}: HTTP ${r.status}`);
+    return await r.json();
+  }catch(err){
+    if(err?.name==="AbortError") throw new Error(`${table}: timeout ${Math.round(P21_CLOUD_TIMEOUT_MS/1000)}s`);
+    throw err;
+  }finally{clearTimeout(timer)}
 }
 function p11059RecentStatus(s,max=P11059_STATUS_CACHE_MAX_MS){
   const t=s?.last_sync_at?new Date(s.last_sync_at).getTime():0;
@@ -158,11 +167,13 @@ async function loadStatusOnly({renderNow=true}={}){
   try{
     const rows=await q("matchintel_system_status","select=*&id=eq.main&limit=1");
     state.status=rows[0]||null;
+    p21StatusRead={mode:"ok",error:null,lastOkAt:Date.now()};
     if(renderNow)render();
     p11059SaveCache();
     return true;
   }catch(err){
     console.error("matchintel_system_status",err);
+    p21StatusRead={mode:"error",error:String(err?.message||err),lastOkAt:p21StatusRead.lastOkAt||0};
     // Never revive an old OFF/last_sync_at from legacy cache.
     if(state.status&&!p11059RecentStatus(state.status,5*60*1000))state.status=null;
     if(renderNow)render();
@@ -190,8 +201,8 @@ async function loadAll(){
   if(lifecycleR.status==="fulfilled"){state.lifecycleSummary=Object.fromEntries((lifecycleR.value||[]).map(x=>[x.lifecycle_state,Number(x.match_count||0)]));changed=true}
   if(signalsR.status==="fulfilled"){state.signals=dedupeSignals(signalsR.value||[]);changed=true}
   if(eventsR.status==="fulfilled"){state.events=eventsR.value||[];changed=true}
-  if(statusR.status==="fulfilled"){state.status=statusR.value?.[0]||null;changed=true}
-  else{console.error("matchintel_system_status",statusR.reason);if(state.status&&!p11059RecentStatus(state.status,5*60*1000))state.status=null}
+  if(statusR.status==="fulfilled"){state.status=statusR.value?.[0]||null;p21StatusRead={mode:"ok",error:null,lastOkAt:Date.now()};changed=true}
+  else{p21StatusRead={mode:"error",error:String(statusR.reason?.message||statusR.reason||"cloud read failed"),lastOkAt:p21StatusRead.lastOkAt||0};console.error("matchintel_system_status",statusR.reason);if(state.status&&!p11059RecentStatus(state.status,5*60*1000))state.status=null}
   for(const [name,r] of [["active",activeR],["history",historyR],["lifecycle",lifecycleR],["signals",signalsR],["events",eventsR]])if(r.status==="rejected")console.error(`MatchIntel ${name} refresh parcial`,r.reason);
   render();
   if(changed)p11059SaveCache();
@@ -232,7 +243,28 @@ function dedupeSignals(rows){
 }
 function renderStatus(){
   const s=state.status;
+  const cloudError=p21StatusRead.mode==="error";
   const stale=!s?.last_sync_at || Date.now()-new Date(s.last_sync_at).getTime()>90000;
+  if(!s&&cloudError){
+    $("#statusPills").innerHTML=[
+      '<span class="pill bad">Nuvem indisponível</span>',
+      '<span class="pill warn">Telegram —</span>',
+      '<span class="pill warn">Provider —</span>',
+      '<span class="pill warn">SHADOW</span>'
+    ].join("");
+    $("#lastSync").textContent="Sem leitura da nuvem · nova tentativa automática";
+    return;
+  }
+  if(s&&cloudError&&stale){
+    $("#statusPills").innerHTML=[
+      '<span class="pill warn">Nuvem instável</span>',
+      '<span class="pill warn">Gateway status antigo</span>',
+      '<span class="pill warn">Provider —</span>',
+      '<span class="pill '+(s?.shadow_mode?"warn":"ok")+'">'+(s?.shadow_mode?"SHADOW":"LIVE")+'</span>'
+    ].join("");
+    $("#lastSync").textContent="Nuvem sem resposta · último sync "+fmtTime(s.last_sync_at);
+    return;
+  }
   const recentTelegram=state.signals.some(x=>["mafia","betzord"].includes(providerKind(x)) && isFreshSignal(x));
   const telegramOn=!!s?.telegram_connected || recentTelegram;
   const quota=Number(s?.quota_daily_remaining),quotaKnown=Number.isFinite(quota),quotaCritical=quotaKnown&&quota<=20;
