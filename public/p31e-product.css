@@ -1,0 +1,330 @@
+/* ==========================================================================
+   MATCHINTEL P31E — PRODUCT DESIGN PASS / EXECUTIVE CLARITY
+   Presentation only. Loaded after P31D.
+   ========================================================================== */
+
+:root{
+  --e-bg:#071014;
+  --e-panel:#0a171b;
+  --e-panel2:#0c1d20;
+  --e-line:rgba(159,190,188,.12);
+  --e-line2:rgba(159,190,188,.21);
+  --e-text:#f5f8f7;
+  --e-muted:#8ba19e;
+  --e-green:#4ce5a5;
+  --e-cyan:#56c8e8;
+  --e-amber:#f1c565;
+  --e-violet:#aa8df8;
+  --e-red:#ff767e;
+}
+
+/* Context-colored atmosphere. */
+body[data-mi-screen="home"]{
+  background:
+    radial-gradient(780px 420px at 12% -6%,rgba(76,229,165,.075),transparent 67%),
+    radial-gradient(650px 360px at 88% 20%,rgba(241,197,101,.025),transparent 72%),
+    linear-gradient(180deg,#071014,#060d11 78%)!important;
+}
+body[data-mi-screen="live"]{
+  background:
+    radial-gradient(800px 460px at 20% -8%,rgba(86,200,232,.085),transparent 68%),
+    radial-gradient(650px 380px at 91% 28%,rgba(76,229,165,.045),transparent 74%),
+    linear-gradient(180deg,#071116,#060d11 78%)!important;
+}
+body[data-mi-screen="signals"]{
+  background:
+    radial-gradient(820px 450px at 18% -7%,rgba(86,200,232,.09),transparent 68%),
+    radial-gradient(600px 360px at 90% 25%,rgba(170,141,248,.04),transparent 72%),
+    linear-gradient(180deg,#071116,#060d12 78%)!important;
+}
+body[data-mi-screen="history"]{
+  background:
+    radial-gradient(800px 440px at 18% -8%,rgba(170,141,248,.075),transparent 68%),
+    linear-gradient(180deg,#0a1017,#070d12 78%)!important;
+}
+
+.topbar{backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+.status-row .pill{font-size:10px!important}
+.status-row .pill[data-mi-low-quota="1"]{
+  background:linear-gradient(180deg,rgba(241,197,101,.055),rgba(241,197,101,.025))!important
+}
+
+/* HOME: keep the hero crisp and reduce long vertical runway. */
+#p31-executive-home{margin-top:15px!important;margin-bottom:16px!important}
+#p31-executive-home .p31x-shell{border-radius:24px!important}
+#p31-executive-home .p31x-main{padding:25px 27px!important}
+#p31-executive-home .p31x-title{
+  max-width:680px!important;
+  font-size:clamp(30px,3vw,45px)!important;
+  line-height:1.015!important
+}
+#p31-executive-home .p31x-copy{font-size:12px!important;max-width:700px!important}
+#p31-executive-home .p31x-metric{min-height:88px!important}
+#p31-executive-home .p31x-metric b{font-size:24px!important}
+
+/* The two-column core should not force the empty priority panel to match DDC height. */
+#p27CommandCenter .p27-core-grid{
+  align-items:start!important;
+  grid-template-columns:minmax(290px,.72fr) minmax(0,1.28fr)!important;
+  gap:13px!important
+}
+#p27CommandCenter .p27-priority-pane,
+#p27CommandCenter #priorityList{
+  min-height:0!important;
+}
+#p27CommandCenter #priorityList.p31e-empty-priority{
+  min-height:190px!important;
+  height:auto!important;
+  max-height:220px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+#p27CommandCenter #priorityList.p31e-empty-priority>*{
+  width:100%;
+}
+#p27CommandCenter .p27-pane{
+  border-radius:18px!important
+}
+
+/* DAILY DECISION CENTER — one match, one visual identity. */
+#dailyDecisionCenter .dc-hero{
+  min-height:82px!important;
+  padding:17px 18px!important;
+  border-radius:16px!important;
+}
+#dailyDecisionCenter .dc-hero strong{font-size:17px!important}
+#dailyDecisionCenter .dc-readiness{
+  gap:7px!important;margin:10px 0!important
+}
+#dailyDecisionCenter .dc-readiness>span{
+  min-height:54px!important;
+  border-radius:13px!important;
+  background:rgba(255,255,255,.012)!important
+}
+#dailyDecisionCenter .dc-grid{
+  display:grid!important;
+  grid-template-columns:repeat(12,minmax(0,1fr))!important;
+  gap:9px!important
+}
+#dailyDecisionCenter .dc-card{
+  min-width:0!important;
+  min-height:150px!important;
+  border-radius:16px!important;
+  padding:14px!important;
+  background:linear-gradient(145deg,rgba(9,25,27,.68),rgba(4,15,18,.58))!important;
+  border-color:rgba(159,190,188,.10)!important
+}
+#dailyDecisionCenter .dc-card.best{grid-column:span 6;border-color:rgba(76,229,165,.16)!important}
+#dailyDecisionCenter .dc-card.watch{grid-column:span 3;border-color:rgba(86,200,232,.15)!important}
+#dailyDecisionCenter .dc-card.value{grid-column:span 3;border-color:rgba(241,197,101,.14)!important}
+#dailyDecisionCenter .dc-card.ticket,
+#dailyDecisionCenter .dc-card.bingo,
+#dailyDecisionCenter .dc-card.avoid{grid-column:span 4}
+#dailyDecisionCenter .dc-card.bingo{border-color:rgba(170,141,248,.14)!important}
+#dailyDecisionCenter .dc-card.avoid{border-color:rgba(255,118,126,.11)!important}
+#dailyDecisionCenter .dc-title strong{
+  font-size:10px!important;letter-spacing:.01em
+}
+#dailyDecisionCenter .dc-main strong{
+  font-size:14px!important;line-height:1.2!important
+}
+#dailyDecisionCenter .dc-main small{
+  font-size:8px!important;line-height:1.4!important;color:#748b87!important
+}
+#dailyDecisionCenter .dc-kpis{
+  gap:5px!important;margin-top:10px!important
+}
+#dailyDecisionCenter .dc-kpis>span{
+  min-height:48px!important;border-radius:10px!important
+}
+#dailyDecisionCenter .dc-kpis small{font-size:6.5px!important}
+#dailyDecisionCenter .dc-kpis b{font-size:9px!important}
+
+/* Duplicate role = convergence, not a repeated match card. */
+#dailyDecisionCenter .dc-card.p31e-convergence{
+  background:
+    radial-gradient(circle at 90% 0%,rgba(86,200,232,.07),transparent 15rem),
+    linear-gradient(145deg,rgba(8,25,28,.68),rgba(4,15,18,.58))!important;
+}
+#dailyDecisionCenter .p31e-convergence-box{
+  min-height:96px;
+  display:flex;flex-direction:column;justify-content:center;
+  margin-top:10px;padding:12px;
+  border:1px solid rgba(86,200,232,.12);
+  border-radius:12px;background:rgba(86,200,232,.025)
+}
+#dailyDecisionCenter .p31e-convergence-box b{
+  color:#d8f5fb;font-size:12px;line-height:1.25
+}
+#dailyDecisionCenter .p31e-convergence-box span{
+  margin-top:5px;color:#7e999b;font-size:8px;line-height:1.45
+}
+#dailyDecisionCenter .p31e-convergence-chip{
+  display:inline-flex;width:max-content;margin-top:9px;
+  padding:5px 7px;border-radius:999px;
+  border:1px solid rgba(86,200,232,.17);
+  color:#91dcee;font-size:7px;font-weight:850;letter-spacing:.06em
+}
+
+/* TICKETS: less height, larger useful text, less dead air. */
+#ticketExecutionCenter .p28-ticket-hero{
+  min-height:82px!important;padding:16px 18px!important;border-radius:18px!important
+}
+#ticketExecutionCenter .p28-ticket-summary{
+  padding:14px!important;border-radius:16px!important
+}
+#ticketExecutionCenter .p28-ticket-summary-copy strong{font-size:16px!important}
+#ticketExecutionCenter .p28-ticket-summary-copy p{font-size:9px!important}
+#ticketExecutionCenter .p28-ticket-summary-kpis>span{min-height:50px!important}
+#ticketExecutionCenter .p28-ticket-grid{
+  gap:10px!important;margin-top:10px!important
+}
+#ticketExecutionCenter .p10-card{
+  min-height:205px!important;
+  border-radius:17px!important;
+}
+#ticketExecutionCenter .p10-card>header{
+  min-height:52px!important;padding:11px 13px 10px!important
+}
+#ticketExecutionCenter .p10-card>header>div>span{
+  width:30px!important;height:30px!important;border-radius:9px!important
+}
+#ticketExecutionCenter .p10-card>header b{font-size:12px!important}
+#ticketExecutionCenter .p28-ticket-state{
+  padding:10px 13px!important
+}
+#ticketExecutionCenter .p28-ticket-state>strong{
+  margin-top:7px!important;font-size:13px!important
+}
+#ticketExecutionCenter .p28-ticket-state>p{
+  min-height:0!important;font-size:8.5px!important;line-height:1.4!important
+}
+#ticketExecutionCenter .p28-ticket-gates{
+  margin-top:8px!important;gap:5px!important
+}
+#ticketExecutionCenter .p28-ticket-gates>span{
+  padding:6px 7px!important
+}
+#ticketExecutionCenter .p10-card>.p10-k{margin-top:8px!important}
+#ticketExecutionCenter .p10-k span{
+  min-height:46px!important;padding:6px!important
+}
+#ticketExecutionCenter .p10-w{
+  margin-top:8px!important;padding:8px!important
+}
+#ticketExecutionCenter .p10-w i{margin-top:6px!important}
+
+/* P31E authoritative LIVE hero. Hide the earlier experimental brief. */
+#p31c-live-brief{display:none!important}
+#p31eLiveHero{
+  margin:14px 0 15px;
+  border:1px solid rgba(86,200,232,.14);
+  border-radius:21px;
+  padding:11px;
+  background:
+    radial-gradient(circle at 88% -15%,rgba(86,200,232,.095),transparent 26rem),
+    radial-gradient(circle at 12% 120%,rgba(76,229,165,.05),transparent 23rem),
+    linear-gradient(145deg,rgba(8,25,29,.96),rgba(5,16,19,.95));
+  box-shadow:0 20px 60px rgba(0,0,0,.20)
+}
+#p31eLiveHero[hidden]{display:none!important}
+.p31e-live-top{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
+  padding:14px 15px 13px
+}
+.p31e-live-kicker{
+  color:var(--e-cyan);font-size:9px;font-weight:900;letter-spacing:.15em;text-transform:uppercase
+}
+.p31e-live-title{
+  margin:5px 0 0;color:var(--e-text);
+  font-size:clamp(25px,2.5vw,36px);line-height:1.04;letter-spacing:-.04em
+}
+.p31e-live-copy{
+  margin:6px 0 0;max-width:700px;color:#829996;font-size:10px;line-height:1.5
+}
+.p31e-live-source{
+  padding:6px 9px;border:1px solid rgba(86,200,232,.17);
+  border-radius:999px;color:#9fddee;font-size:8px;font-weight:850;white-space:nowrap
+}
+.p31e-live-kpis{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px
+}
+.p31e-live-kpis>span{
+  min-height:66px;padding:11px 12px;border:1px solid rgba(159,190,188,.09);
+  border-radius:13px;background:rgba(3,14,17,.48)
+}
+.p31e-live-kpis b{
+  display:block;font-size:21px;letter-spacing:-.035em;color:#edf6f3
+}
+.p31e-live-kpis span:nth-child(1) b{color:var(--e-green)}
+.p31e-live-kpis span:nth-child(2) b{color:var(--e-cyan)}
+.p31e-live-kpis span:nth-child(3) b{color:var(--e-red)}
+.p31e-live-kpis span:nth-child(4) b{color:var(--e-amber)}
+.p31e-live-kpis small{
+  display:block;margin-top:4px;color:#708986;font-size:7px;text-transform:uppercase;letter-spacing:.05em
+}
+
+/* Live hierarchy: Operations = primary, Radar = secondary, opportunity = tertiary. */
+#live.p31e-live #liveOperationsCenter{
+  margin-bottom:18px!important;
+  border-color:rgba(86,200,232,.14)!important
+}
+#live.p31e-live #liveOperationsCenter .lo-empty{
+  min-height:178px!important
+}
+#live.p31e-live #liveList{
+  min-height:150px!important
+}
+#live.p31e-live #liveOpportunityEngine{
+  opacity:.78;
+}
+#live.p31e-live .p31e-ops-title h2{color:#bcebf5!important}
+#live.p31e-live .p31e-radar-title h2{color:#d6e5e2!important}
+#live.p31e-live .p31e-opportunity-title h2{color:#aabdb9!important}
+
+/* SIGNALS: less giant emptiness and stronger cyan identity. */
+#signals.screen.active #backendAlertCenter,
+#signals.screen.active #smartAlertCenter,
+#signals.screen.active #telegramConvergence{
+  min-height:0!important
+}
+#signals.screen.active #signalList,
+#signals.screen.active #sourceList{
+  min-height:140px!important
+}
+#signals.screen.active .section-title h2{color:#cceff7!important}
+
+/* HISTORY is already clean; refine row rhythm. */
+#history.screen.active #historyList{
+  padding:7px!important
+}
+#history.screen.active #historyList>div,
+#history.screen.active #historyList>article{
+  min-height:65px!important;
+  padding-top:11px!important;padding-bottom:11px!important;
+  border-radius:11px!important
+}
+
+/* Do not let sticky header cover screen beginnings. */
+.screen{scroll-margin-top:92px}
+
+@media(max-width:1100px){
+  #p27CommandCenter .p27-core-grid{grid-template-columns:1fr!important}
+  #dailyDecisionCenter .dc-card.best{grid-column:span 12}
+  #dailyDecisionCenter .dc-card.watch,
+  #dailyDecisionCenter .dc-card.value{grid-column:span 6}
+  #dailyDecisionCenter .dc-card.ticket,
+  #dailyDecisionCenter .dc-card.bingo,
+  #dailyDecisionCenter .dc-card.avoid{grid-column:span 4}
+}
+@media(max-width:760px){
+  #p31-executive-home .p31x-main{padding:20px 16px!important}
+  #p31-executive-home .p31x-title{font-size:30px!important}
+  #dailyDecisionCenter .dc-grid{grid-template-columns:1fr!important}
+  #dailyDecisionCenter .dc-card{grid-column:1!important}
+  #ticketExecutionCenter .p10-card{min-height:190px!important}
+  #p31eLiveHero{border-radius:18px;padding:8px}
+  .p31e-live-top{align-items:flex-start;flex-direction:column;padding:12px}
+  .p31e-live-kpis{grid-template-columns:1fr 1fr}
+}
