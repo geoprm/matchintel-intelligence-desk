@@ -1,0 +1,279 @@
+/* MATCHINTEL P31I — APP SCREEN ARCHITECTURE LOCK */
+:root{
+  --i-emerald:#4be3a3;
+  --i-cyan:#62d5f1;
+  --i-violet:#b099ff;
+  --i-amber:#efc66e;
+  --i-red:#ff7d86;
+  --i-panel:#091419;
+  --i-panel-2:#0c1a20;
+  --i-line:rgba(164,202,198,.12);
+  --i-muted:#78908b;
+}
+
+/* Utility controls must never create a global banner again. */
+#alertsStatus{display:none!important}
+.topbar #p31gUtilities{
+  display:flex!important;align-items:center!important;gap:6px!important;
+  margin-left:2px!important;flex:0 0 auto!important
+}
+.topbar #p31gUtilities .install{
+  position:static!important;margin:0!important;min-height:31px!important;
+  padding:6px 10px!important;border-radius:999px!important;font-size:7.5px!important
+}
+
+/* P31I owns screen architecture after P31H. */
+.p31h-screen{padding-top:18px!important}
+.p31h-screen-head{
+  min-height:136px!important;
+  margin-bottom:12px!important;
+  padding:23px 27px!important
+}
+.p31h-screen-copy h1{font-size:clamp(31px,2.85vw,45px)!important}
+.p31h-screen-copy p{font-size:10.5px!important;max-width:760px!important}
+.p31h-screen-tools{min-width:210px!important}
+
+/* In-screen navigation: app views instead of one giant dashboard */
+.p31i-subnav{
+  position:sticky;top:78px;z-index:35;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin:0 0 14px;padding:7px;
+  border:1px solid var(--i-line);border-radius:15px;
+  background:rgba(5,15,19,.86);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 12px 32px rgba(0,0,0,.13)
+}
+.p31i-tabs{display:flex;align-items:center;gap:5px;min-width:0}
+.p31i-tabs button{
+  min-height:36px;padding:7px 12px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:#738b86;font-size:8px;font-weight:820;letter-spacing:.02em
+}
+.p31i-tabs button:hover{color:#b9cbc7;background:rgba(255,255,255,.018)}
+.p31i-tabs button.active{
+  color:#07110f;background:var(--p31h-accent,var(--i-cyan));
+  box-shadow:0 8px 24px color-mix(in srgb,var(--p31h-accent,var(--i-cyan)) 18%,transparent)
+}
+.p31i-view-meta{
+  display:flex;align-items:center;gap:6px;color:#607873;font-size:7px;white-space:nowrap
+}
+.p31i-view-meta>span{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 8px;
+  border:1px solid rgba(164,202,198,.08);border-radius:999px;background:rgba(255,255,255,.012)
+}
+.p31i-view-meta b{font-size:10px;color:#dce7e4}
+.p31i-view-meta small{font-size:6px;color:#647b76}
+
+/* Panels */
+.p31i-panel[hidden]{display:none!important}
+.p31i-panel.active{display:block;animation:p31i-in .18s ease both}
+@keyframes p31i-in{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* HOME — use the canvas, not only the left 2/3. */
+#home #p27CommandCenter,
+#home .p31i-home{width:100%!important;max-width:none!important}
+#home .p27-action-grid{
+  display:block!important;width:100%!important;grid-template-columns:1fr!important
+}
+#home #p27TicketPane{
+  display:block!important;width:100%!important;max-width:none!important;
+  grid-column:1/-1!important
+}
+#home #p27OpsPane{display:none!important}
+#home #ticketExecutionCenter{width:100%!important;max-width:none!important}
+#home #ticketExecutionCenter .p10-grid,
+#home #ticketExecutionCenter .p28-ticket-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:10px!important;width:100%!important
+}
+#home #ticketExecutionCenter .p10-card{
+  min-width:0!important;min-height:235px!important;
+  border-radius:17px!important
+}
+#home #ticketExecutionCenter .p10-card header b{font-size:12.5px!important}
+#home #ticketExecutionCenter .p28-ticket-state strong{font-size:12px!important}
+#home #ticketExecutionCenter .p28-ticket-state p{font-size:8.5px!important;line-height:1.45!important}
+#home #ticketExecutionCenter .p28-ticket-summary{
+  border-radius:18px!important;padding:16px!important
+}
+#home #ticketExecutionCenter .p28-ticket-summary-copy strong{font-size:19px!important}
+#home .p27-market-grid{gap:12px!important}
+#home .p27-market-head{margin-top:24px!important}
+
+/* LIVE — one view at a time */
+#live #p31gLiveFlow{display:block!important}
+#live #p31iLiveOperations,
+#live #p31iLiveRadar,
+#live #p31iLiveOpportunity{width:100%!important}
+#live #p31gLiveSummary{
+  margin:0 0 14px!important;
+  border-radius:20px!important;
+  background:
+    radial-gradient(520px 220px at 0% -20%,rgba(98,213,241,.12),transparent 72%),
+    linear-gradient(145deg,rgba(8,27,33,.96),rgba(5,14,18,.98))!important
+}
+#live #liveOperationsCenter{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important
+}
+#live #liveOperationsCenter>.lo-hero,
+#live #liveOperationsCenter>.lo-summary,
+#live #liveOperationsCenter>.lo-kpis,
+#live #liveOperationsCenter>.lo-empty{
+  grid-column:1/-1!important
+}
+#live #liveOperationsCenter .lo-match{
+  min-width:0!important;margin:0!important;
+  border-radius:16px!important
+}
+#live #p29LiveRadar{
+  margin:0!important;
+  border-radius:21px!important
+}
+#live #p29LiveRadar .p29-radar-grid{
+  grid-template-columns:minmax(0,1fr)!important
+}
+#live #p29LiveRadar .p29-mafia-panel{
+  min-height:0!important;height:auto!important
+}
+#live #p29LiveRadar .p29-mafia-empty{
+  min-height:150px!important
+}
+#live #p31gLiveSecondary{
+  margin-top:12px!important
+}
+#live #liveOpportunityEngine{margin:0!important}
+#live .p31i-live-note{
+  color:#67807a;font-size:8px;line-height:1.5;
+  margin:10px 2px 0
+}
+
+/* SIGNALS — feed and diagnostics are different views */
+#signals #signalList{
+  max-height:none!important;overflow:visible!important;
+  border-radius:18px!important
+}
+#signals #signalFilters{margin-bottom:10px!important}
+#signals #p31iSignalDiagnostics .section-title:first-child{margin-top:0!important}
+#signals #backendAlertCenter,
+#signals #smartAlertCenter,
+#signals #telegramConvergence,
+#signals #sourceList{
+  border-radius:17px!important
+}
+#signals #backendAlertCenter{
+  max-height:560px!important;overflow:auto!important;
+  scrollbar-width:thin
+}
+
+/* HISTORY — force premium segmented tabs over legacy CSS */
+#history #historyLedgerTabs.sh-tabs,
+#history #historyLedgerTabs.p31i-ledger-tabs{
+  display:inline-flex!important;
+  width:auto!important;
+  gap:4px!important;
+  margin:0 0 13px!important;
+  padding:4px!important;
+  border:1px solid rgba(143,184,181,.13)!important;
+  border-radius:13px!important;
+  background:rgba(0,0,0,.20)!important
+}
+#history #historyLedgerTabs.sh-tabs button,
+#history #historyLedgerTabs.p31i-ledger-tabs button{
+  appearance:none!important;
+  min-width:142px!important;min-height:36px!important;
+  padding:7px 13px!important;
+  border:1px solid transparent!important;
+  border-radius:9px!important;
+  background:transparent!important;
+  color:#7e9490!important;
+  font-size:8.5px!important;font-weight:820!important
+}
+#history #historyLedgerTabs.sh-tabs button.active,
+#history #historyLedgerTabs.p31i-ledger-tabs button.active{
+  color:#07110f!important;
+  background:#8fc7c4!important;
+  box-shadow:0 8px 22px rgba(143,199,196,.12)!important
+}
+#history #historyList{
+  border:1px solid rgba(143,184,181,.09)!important;
+  border-radius:19px!important;
+  overflow:hidden!important;
+  padding:0!important
+}
+#history #historyList .match,
+#history #historyList>div{
+  min-height:66px!important;padding:11px 15px!important;
+  margin:0!important;border-radius:0!important;
+  border-bottom:1px solid rgba(143,184,181,.07)!important
+}
+#history #historyList .match:last-child,
+#history #historyList>div:last-child{border-bottom:0!important}
+#history #historyList .teams strong{font-size:12px!important}
+#history #historyList .teams small{font-size:8px!important}
+#history #historyList .score{font-size:18px!important}
+
+/* INTELLIGENCE HUB — distinct workspace, not another Home */
+#intelligence.p31i-intelligence{
+  max-width:1510px;margin:0 auto;padding-top:18px!important
+}
+#intelligence .hub-top{
+  position:relative;overflow:hidden;
+  padding:26px!important;border-radius:24px!important;
+  border:1px solid rgba(176,153,255,.15)!important;
+  background:
+    radial-gradient(540px 260px at 8% -15%,rgba(176,153,255,.13),transparent 72%),
+    linear-gradient(145deg,rgba(20,17,35,.97),rgba(6,12,17,.99))!important;
+  box-shadow:0 22px 64px rgba(0,0,0,.18)!important
+}
+#intelligence .p31i-hub-kicker{
+  display:block;margin-bottom:8px;color:var(--i-violet);
+  font-size:7.5px;font-weight:900;letter-spacing:.17em
+}
+#intelligence .hub-top h2{font-size:34px!important;letter-spacing:-.045em!important}
+#intelligence .hub-jump{
+  position:sticky;top:80px;z-index:30;
+  padding:6px!important;border-radius:14px!important;
+  background:rgba(8,13,21,.86)!important;
+  backdrop-filter:blur(16px)
+}
+
+/* General legibility lift */
+.section-title h2{letter-spacing:.055em!important}
+.card,.p10-card,.dc-card,.lo-match,.sh-card{box-shadow:none!important}
+.note,.p31f-truth-head p,.p27-meta,.lo-foot{color:#718883!important}
+
+/* Hide known legacy duplicate home radar even if P29 re-creates it. */
+#p29HomeRadar{display:none!important}
+
+@media(max-width:1380px){
+  #home #ticketExecutionCenter .p10-grid,
+  #home #ticketExecutionCenter .p28-ticket-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important
+  }
+}
+@media(max-width:1100px){
+  #live #liveOperationsCenter{grid-template-columns:1fr!important}
+  .p31i-subnav{top:112px}
+}
+@media(max-width:760px){
+  .p31i-subnav{
+    position:relative;top:auto;
+    align-items:flex-start;flex-direction:column;
+    padding:6px;margin-bottom:10px
+  }
+  .p31i-tabs{width:100%;overflow:auto;scrollbar-width:none}
+  .p31i-tabs::-webkit-scrollbar{display:none}
+  .p31i-tabs button{flex:0 0 auto}
+  .p31i-view-meta{display:none}
+  #home #ticketExecutionCenter .p10-grid,
+  #home #ticketExecutionCenter .p28-ticket-grid{
+    grid-template-columns:1fr!important
+  }
+  #history #historyLedgerTabs.sh-tabs,
+  #history #historyLedgerTabs.p31i-ledger-tabs{
+    display:grid!important;grid-template-columns:1fr 1fr!important;width:100%!important
+  }
+  #history #historyLedgerTabs button{min-width:0!important}
+}

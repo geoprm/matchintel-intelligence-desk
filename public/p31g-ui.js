@@ -218,13 +218,18 @@ function stamp(){
 function sync(){
   stamp();
   classifyStatus();
-  utilities();
+  const p31iLocked=document.documentElement.dataset.p31i==='1';
+  if(!p31iLocked)utilities();
   legacy();
   ticketPane();
   marketGrid();
-  liveFlow();
+  if(!p31iLocked){
+    liveFlow();
+    signals();
+  }else{
+    dedupeLive();
+  }
   updateLiveSummary();
-  signals();
   empties();
 }
 function boot(){

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-p31i="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="/p31f-ticket-truth.css?v=31f21">
   <link rel="stylesheet" href="/p31g-ui.css?v=31g21">
   <link rel="stylesheet" href="/p31h-product.css?v=31h1">
+  <link rel="stylesheet" href="/p31i-app.css?v=31i11">
 </head>
 <body>
 <div class="app">
@@ -39,6 +40,17 @@
 
   <main>
     <section id="home" class="screen active">
+      <header class="p31h-screen-head">
+        <div class="p31h-screen-copy">
+          <small>MATCHINTEL · CONTROL ROOM</small>
+          <h1>Visão operacional</h1>
+          <p>O que merece atenção agora, o que está bloqueado e onde o sistema encontrou contexto acionável.</p>
+        </div>
+        <div class="p31h-screen-tools">
+          <span class="p31h-mode">COMANDO</span>
+          <span class="p31h-now" data-p31h-now>—</span>
+        </div>
+      </header>
       <div class="section-title"><h2>Prioridade agora</h2><span id="lastSync">—</span></div>
       <div id="priorityList" class="card priority"></div>
 
@@ -86,44 +98,113 @@
     </section>
 
     <section id="live" class="screen">
-      <div class="section-title"><h2>Live Opportunity Engine</h2><span id="liveOpportunityBadge">SHADOW · aguardando LIVE</span></div>
-      <div id="liveOpportunityEngine"></div>
-
-      <div class="section-title"><h2>Live Operations Center</h2><span id="liveOperationsBadge">0 LIVE · aguardando</span></div>
-      <div id="liveOperationsCenter"></div>
-
-      <div class="section-title"><h2>Radar Autônomo</h2><span>pré-live + live</span></div>
-      <div class="filters" id="liveFilters">
-        <button class="active" data-filter="all">Ao vivo</button><button data-filter="prelive">Pré-live</button>
-        <button data-filter="goal">Gol</button><button data-filter="corner">Corner</button>
-        <button data-filter="instant">Instant</button><button data-filter="HT">HT</button>
-        <button data-filter="2H">2ºT</button><button data-filter="late">Late</button>
+      <header class="p31h-screen-head">
+        <div class="p31h-screen-copy">
+          <small>MATCHINTEL · LIVE DESK</small>
+          <h1>Operação ao vivo</h1>
+          <p>Partidas em execução, freshness, risco operacional e sinais que realmente atravessaram os gates.</p>
+        </div>
+        <div class="p31h-screen-tools">
+          <span class="p31h-mode">TEMPO REAL</span>
+          <span class="p31h-now" data-p31h-now>—</span>
+        </div>
+      </header>
+      <div class="p31i-subnav" id="p31iLiveTabs">
+        <div class="p31i-tabs" role="tablist">
+          <button class="active" data-p31i-group="live" data-p31i-tab="operations" role="tab">Operação</button>
+          <button data-p31i-group="live" data-p31i-tab="radar" role="tab">Radar</button>
+          <button data-p31i-group="live" data-p31i-tab="opportunity" role="tab">Oportunidades</button>
+        </div>
+        <div class="p31i-view-meta" id="p31iLiveHealth">
+          <span><b>0</b><small>LIVE</small></span>
+          <span><b>0</b><small>FRESH</small></span>
+          <span><b>0</b><small>RISCO</small></span>
+        </div>
       </div>
-      <div id="liveList" class="card"></div>
+      <div id="p31gLiveFlow">
+        <section id="p31iLiveOperations" class="p31i-panel active" data-p31i-panel-group="live" data-p31i-panel="operations">
+          <section id="p31gLiveSummary" class="p31g-live-summary">
+            <div class="p31g-live-copy"><small>LIVE OPERATIONS · VERDADE AUTORITATIVA</small><strong data-g-title>Carregando estado ao vivo…</strong><span data-g-copy>Somente partidas operacionais com lifecycle válido permanecem nesta visão.</span></div>
+            <div class="p31g-live-metrics"><span><b data-g-live>0</b><small>LIVE</small></span><span><b data-g-fresh>0</b><small>FRESH</small></span><span><b data-g-risk>0</b><small>RISCO</small></span><span><b data-g-quota>—</b><small>QUOTA</small></span></div>
+          </section>
+          <div class="section-title"><h2>Live Operations</h2><span id="liveOperationsBadge">0 LIVE · aguardando</span></div>
+          <div id="liveOperationsCenter"></div>
+        </section>
+        <section id="p31iLiveRadar" class="p31i-panel" data-p31i-panel-group="live" data-p31i-panel="radar" hidden>
+          <section id="p29LiveRadar" class="p29-live-radar"></section>
+          <details id="p31gLiveSecondary" class="p31g-secondary">
+            <summary><span><b>Filtros complementares</b><small>Pré-live, janelas e filtros preservados sem duplicar a visão principal</small></span><em>abrir</em></summary>
+            <div class="p31g-secondary-content">
+              <div class="filters" id="liveFilters">
+                <button class="active" data-filter="all">Ao vivo</button><button data-filter="prelive">Pré-live</button>
+                <button data-filter="goal">Gol</button><button data-filter="corner">Corner</button>
+                <button data-filter="instant">Instant</button><button data-filter="HT">HT</button>
+                <button data-filter="2H">2ºT</button><button data-filter="late">Late</button>
+              </div>
+              <div id="liveList" class="card"></div>
+            </div>
+          </details>
+          <p class="p31i-live-note">O Radar interpreta somente o que já existe no Live Operations. Não cria partida, probabilidade ou oportunidade artificial.</p>
+        </section>
+        <section id="p31iLiveOpportunity" class="p31i-panel" data-p31i-panel-group="live" data-p31i-panel="opportunity" hidden>
+          <div class="section-title"><h2>Opportunity Engine</h2><span id="liveOpportunityBadge">SHADOW · aguardando LIVE</span></div>
+          <div id="liveOpportunityEngine"></div>
+        </section>
+      </div>
     </section>
 
     <section id="signals" class="screen">
-      <div class="section-title"><h2>Backend Smart Alerts</h2><span id="backendAlertBadge">P9.4 · verificando</span></div>
-      <div id="backendAlertCenter"></div>
-
-      <div class="section-title"><h2>Smart Alert Center</h2><span id="smartAlertBadge">armado · antispam</span></div>
-      <div id="smartAlertCenter"></div>
-
-      <div class="section-title"><h2>Telegram × Dados</h2><span id="telegramConvergenceBadge">SHADOW · classificando</span></div>
-      <div id="telegramConvergence"></div>
-
-      <div class="section-title"><h2>Sinais / Telegram</h2><span id="signalCount">0</span></div>
-      <div class="filters" id="signalFilters">
-        <button class="active" data-provider="all">Todos</button>
-        <button data-provider="mafia">Chat Máfia</button><button data-provider="betzord">BetZord</button>
+      <header class="p31h-screen-head">
+        <div class="p31h-screen-copy">
+          <small>MATCHINTEL · SIGNAL DESK</small>
+          <h1>Sinais operacionais</h1>
+          <p>Evidências recentes, convergência entre fontes e alertas organizados por utilidade — não por ruído.</p>
+        </div>
+        <div class="p31h-screen-tools">
+          <span class="p31h-mode">EVIDÊNCIA</span>
+          <span class="p31h-now" data-p31h-now>—</span>
+        </div>
+      </header>
+      <div class="p31i-subnav" id="p31iSignalTabs">
+        <div class="p31i-tabs" role="tablist">
+          <button class="active" data-p31i-group="signals" data-p31i-tab="feed" role="tab">Feed</button>
+          <button data-p31i-group="signals" data-p31i-tab="diagnostics" role="tab">Diagnóstico</button>
+        </div>
+        <div class="p31i-view-meta"><span>OPERAÇÃO PRIMEIRO</span></div>
       </div>
-      <div id="signalList" class="card"></div>
-
-      <div class="section-title"><h2>Fontes / Status</h2><span>não confundir cadastro com conexão</span></div>
-      <div id="sourceList" class="card"></div>
+      <section id="p31iSignalFeed" class="p31i-panel active" data-p31i-panel-group="signals" data-p31i-panel="feed">
+        <div class="section-title"><h2>Sinais operacionais</h2><span id="signalCount">0</span></div>
+        <div class="filters" id="signalFilters">
+          <button class="active" data-provider="all">Todos</button>
+          <button data-provider="mafia">Chat Máfia</button>
+          <button data-provider="betzord">BetZord</button>
+        </div>
+        <div id="signalList" class="card"></div>
+      </section>
+      <section id="p31iSignalDiagnostics" class="p31i-panel" data-p31i-panel-group="signals" data-p31i-panel="diagnostics" hidden>
+        <div class="section-title"><h2>Backend Smart Alerts</h2><span id="backendAlertBadge">P9.4 · verificando</span></div>
+        <div id="backendAlertCenter"></div>
+        <div class="section-title"><h2>Smart Alert Center</h2><span id="smartAlertBadge">armado · antispam</span></div>
+        <div id="smartAlertCenter"></div>
+        <div class="section-title"><h2>Telegram × Dados</h2><span id="telegramConvergenceBadge">SHADOW · classificando</span></div>
+        <div id="telegramConvergence"></div>
+        <div class="section-title"><h2>Fontes / Status</h2><span>cadastro ≠ conexão</span></div>
+        <div id="sourceList" class="card"></div>
+      </section>
     </section>
 
     <section id="history" class="screen">
+      <header class="p31h-screen-head">
+        <div class="p31h-screen-copy">
+          <small>MATCHINTEL · LEDGER</small>
+          <h1>Histórico & aprendizado</h1>
+          <p>Partidas, sinais e resultados anteriores reunidos para revisão, auditoria e evolução do sistema.</p>
+        </div>
+        <div class="p31h-screen-tools">
+          <span class="p31h-mode">MEMÓRIA</span>
+          <span class="p31h-now" data-p31h-now>—</span>
+        </div>
+      </header>
       <div class="section-title"><h2>Histórico</h2><span>sessões recentes</span></div>
       <div id="historyList" class="card"></div>
     </section>
@@ -185,10 +266,11 @@
 <script src="/signal-history.js?v=31g21" type="module"></script>
 <script src="/notification-recovery.js" type="module"></script>
 <script src="/visual-intake-p13.js?v=13.0.0"></script>
-<script src="/p27-home-command-center.js?v=31g21"></script>
+<script src="/p27-home-command-center.js?v=31i11"></script>
 <script src="/p28-ticket-premium.js?v=28.0.0"></script>
 <script src="/p29-live-radar.js?v=31g21"></script>
   <script src="/p31f-ticket-truth.js?v=31g21" defer></script>
-  <script src="/p31g-ui.js?v=31g21" defer></script>
+  <script src="/p31g-ui.js?v=31i11" defer></script>
   <script src="/p31h-product.js?v=31h1" defer></script>
+  <script src="/p31i-app.js?v=31i11" defer></script>
 </body></html>

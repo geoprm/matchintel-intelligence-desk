@@ -241,7 +241,9 @@
         <section class="p27-pane p27-live-pane" id="p27LivePane"></section>
       </div>`;
 
-    home.insertBefore(shell,home.firstChild);
+    const screenHead=q(':scope>.p31h-screen-head',home);
+    if(screenHead)screenHead.insertAdjacentElement('afterend',shell);
+    else home.insertBefore(shell,home.firstChild);
 
     // Move the same live DOM nodes. IDs, listeners and render targets remain unchanged.
     moveGroup('priorityList',q('#p27PriorityPane'));
