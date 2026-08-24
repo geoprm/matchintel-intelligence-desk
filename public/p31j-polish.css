@@ -1,0 +1,318 @@
+/* MATCHINTEL P31J — NAVIGATION + PRODUCT POLISH */
+:root{
+  --j-emerald:#58e6ad;
+  --j-emerald-soft:rgba(88,230,173,.12);
+  --j-cyan:#6bd5ed;
+  --j-violet:#b69eff;
+  --j-amber:#f0c96f;
+  --j-text:#eef6f3;
+  --j-text-2:#b5c7c2;
+  --j-muted:#78908a;
+  --j-line:rgba(171,208,202,.12);
+  --j-panel:rgba(8,20,24,.92);
+}
+
+/* HOME must be impossible to lose. */
+#p31jHomeAction{
+  appearance:none!important;
+  display:inline-flex!important;align-items:center!important;gap:7px!important;
+  min-height:34px!important;padding:7px 12px!important;
+  border-radius:11px!important;
+  border:1px solid rgba(88,230,173,.24)!important;
+  background:rgba(88,230,173,.065)!important;
+  color:#bff6de!important;
+  font-size:9px!important;font-weight:850!important;
+  cursor:pointer!important;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease!important
+}
+#p31jHomeAction span{font-size:16px!important;line-height:1!important}
+#p31jHomeAction b{font-size:9px!important;letter-spacing:.01em!important}
+#p31jHomeAction:hover{
+  transform:translateY(-1px)!important;
+  background:rgba(88,230,173,.13)!important;
+  border-color:rgba(88,230,173,.36)!important
+}
+#p31jHomeAction.active{
+  color:#06110e!important;
+  background:linear-gradient(145deg,#6aefba,#42d99d)!important;
+  border-color:transparent!important;
+  box-shadow:0 9px 24px rgba(88,230,173,.16)!important
+}
+.brand[role="button"]{cursor:pointer!important}
+.brand[role="button"]:focus-visible{
+  outline:2px solid rgba(88,230,173,.62)!important;
+  outline-offset:5px!important;border-radius:12px!important
+}
+
+/* Stronger desktop app rail with persistent words. */
+@media(min-width:1000px){
+  nav.bottom.p31h-nav,
+  nav.bottom{
+    left:18px!important;top:91px!important;
+    width:112px!important;
+    border-radius:24px!important;
+    border:1px solid rgba(171,208,202,.13)!important;
+    background:linear-gradient(180deg,rgba(6,18,21,.96),rgba(4,13,16,.94))!important;
+    box-shadow:0 22px 64px rgba(0,0,0,.24)!important
+  }
+  nav.bottom .bottom-inner{
+    padding:9px!important;gap:5px!important
+  }
+  nav.bottom .navbtn{
+    position:relative!important;
+    width:100%!important;height:70px!important;min-height:70px!important;
+    padding:9px 7px!important;
+    border-radius:15px!important;
+    gap:6px!important;
+    color:#839893!important;
+    border:1px solid transparent!important;
+    transition:background .14s ease,color .14s ease,border-color .14s ease,transform .14s ease!important
+  }
+  nav.bottom .navbtn>span:first-child{
+    display:block!important;
+    font-size:21px!important;line-height:1!important;
+    color:#91a7a1!important
+  }
+  nav.bottom .navbtn>span:last-child{
+    display:block!important;
+    font-size:10px!important;line-height:1.1!important;
+    font-weight:820!important;letter-spacing:.01em!important;
+    color:inherit!important
+  }
+  nav.bottom .navbtn:hover{
+    transform:translateX(2px)!important;
+    color:#d1e0dc!important;
+    background:rgba(255,255,255,.025)!important;
+    border-color:rgba(171,208,202,.08)!important
+  }
+  nav.bottom .navbtn[data-screen="home"]{
+    border-color:rgba(88,230,173,.12)!important
+  }
+  nav.bottom .navbtn.p31j-current,
+  nav.bottom .navbtn.active{
+    color:#d8f9e9!important;
+    background:
+      radial-gradient(95px 70px at 0% 50%,rgba(88,230,173,.15),transparent 72%),
+      rgba(88,230,173,.07)!important;
+    border-color:rgba(88,230,173,.22)!important;
+    box-shadow:inset 3px 0 0 #58e6ad!important
+  }
+  nav.bottom .navbtn.p31j-current>span:first-child,
+  nav.bottom .navbtn.active>span:first-child{color:#64e9b1!important}
+  nav.bottom .plus{
+    width:58px!important;height:52px!important;min-height:52px!important;
+    margin:5px auto 2px!important;border-radius:16px!important;
+    font-size:25px!important;
+    box-shadow:0 10px 26px rgba(88,230,173,.15)!important
+  }
+  main{
+    margin-left:150px!important;
+    padding-left:25px!important;padding-right:35px!important;
+    max-width:1740px!important
+  }
+}
+
+/* Topbar readability. */
+.topbar{
+  min-height:78px!important;
+  padding:13px 22px!important
+}
+.p31h-brand h1,.brand h1{
+  font-size:21px!important;
+  letter-spacing:-.035em!important
+}
+.p31h-brand small,.brand small{
+  font-size:8.5px!important;
+  color:#80958f!important
+}
+.p31h-status .pill,#statusPills .pill{
+  min-height:29px!important;
+  padding:6px 9px!important;
+  font-size:8.5px!important;
+  font-weight:800!important
+}
+.topbar #p31gUtilities{gap:7px!important}
+
+/* Screen headers now read like product pages, not dev panels. */
+.p31h-screen-head{
+  min-height:145px!important;
+  padding:26px 29px!important;
+  border-radius:22px!important
+}
+.p31h-screen-copy small{
+  font-size:9px!important;
+  letter-spacing:.16em!important
+}
+.p31h-screen-copy h1{
+  font-size:clamp(34px,3vw,48px)!important;
+  line-height:1!important
+}
+.p31h-screen-copy p{
+  margin-top:11px!important;
+  color:#91a5a0!important;
+  font-size:12px!important;
+  line-height:1.55!important
+}
+.p31h-mode{
+  font-size:8px!important;
+  padding:7px 10px!important
+}
+.p31h-now{
+  color:#859b95!important;
+  font-size:9px!important
+}
+
+/* Clearer in-screen tabs. */
+.p31i-subnav{
+  min-height:50px!important;
+  padding:6px!important;
+  border-radius:14px!important
+}
+.p31i-tabs button{
+  min-height:37px!important;
+  padding:8px 13px!important;
+  font-size:9.5px!important
+}
+.p31i-view-meta{font-size:8px!important}
+.p31i-view-meta b{font-size:11px!important}
+.p31i-view-meta small{font-size:7px!important}
+
+/* Typography baseline: the previous version was still too tiny. */
+.section-title{margin-top:22px!important}
+.section-title h2,
+.p31h-section-title h2{
+  font-size:13px!important;
+  letter-spacing:.035em!important;
+  line-height:1.25!important
+}
+.section-title>span,
+.p31h-section-title>span{
+  font-size:8.5px!important
+}
+.card,.dc-card,.lo-match,.p10-card,.sh-card{
+  color:var(--j-text-2)!important
+}
+.note,.lo-foot,.p27-meta,.p31f-truth-head p{
+  font-size:8.5px!important;
+  line-height:1.5!important
+}
+
+/* HOME polish. */
+#home .p27-overview,
+#home .p31h-hero{
+  border-radius:23px!important
+}
+#home .p27-overview-copy h2{
+  font-size:clamp(30px,2.7vw,43px)!important
+}
+#home .p27-overview-copy p{
+  color:#8da39d!important;
+  font-size:11px!important;
+  line-height:1.55!important
+}
+#home .p27-kpis>span{
+  min-height:80px!important;
+  padding:13px!important
+}
+#home .p27-kpis b{font-size:21px!important}
+#home .p27-kpis small{font-size:7.5px!important}
+#home #p27TicketPane{
+  padding:17px!important;
+  border-radius:21px!important
+}
+#home #ticketExecutionCenter .p10-card{
+  min-height:225px!important;
+  padding:14px!important;
+  background:
+    linear-gradient(145deg,rgba(12,26,30,.94),rgba(7,17,21,.96))!important;
+  border-color:rgba(171,208,202,.10)!important
+}
+#home #ticketExecutionCenter .p10-card header b{font-size:13.5px!important}
+#home #ticketExecutionCenter .p28-ticket-state strong{font-size:13px!important}
+#home #ticketExecutionCenter .p28-ticket-state p{font-size:9.5px!important}
+
+/* LIVE polish. */
+#live #p31gLiveSummary{padding:18px 20px!important}
+#live #p31gLiveSummary [data-g-title]{font-size:17px!important}
+#live #p31gLiveSummary [data-g-copy]{font-size:9.5px!important}
+#live #liveOperationsCenter .lo-match{
+  padding:15px!important;
+  border-color:rgba(107,213,237,.11)!important
+}
+#live #liveOperationsCenter .lo-match strong{font-size:12.5px!important}
+#live #p29LiveRadar{
+  border:1px solid rgba(107,213,237,.10)!important
+}
+
+/* SIGNALS: diagnostics become clean accordions instead of a wall of internals. */
+#p31iSignalDiagnostics{
+  display:grid!important;
+  gap:10px!important
+}
+#p31iSignalDiagnostics>.p31j-diagnostic{
+  overflow:hidden!important;
+  border:1px solid rgba(182,158,255,.11)!important;
+  border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(16,17,27,.88),rgba(7,13,18,.94))!important
+}
+#p31iSignalDiagnostics>.p31j-diagnostic>summary{
+  list-style:none!important;
+  min-height:56px!important;
+  padding:12px 15px!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:15px!important;
+  cursor:pointer!important
+}
+#p31iSignalDiagnostics>.p31j-diagnostic>summary::-webkit-details-marker{display:none!important}
+#p31iSignalDiagnostics>.p31j-diagnostic>summary span{
+  display:grid!important;gap:3px!important
+}
+#p31iSignalDiagnostics>.p31j-diagnostic>summary b{
+  color:#e2d9ff!important;font-size:11px!important
+}
+#p31iSignalDiagnostics>.p31j-diagnostic>summary small{
+  color:#7e7593!important;font-size:8px!important
+}
+#p31iSignalDiagnostics>.p31j-diagnostic>summary em{
+  color:#a992f0!important;font-size:8px!important;font-style:normal!important
+}
+#p31iSignalDiagnostics>.p31j-diagnostic>[id]{
+  margin:0 12px 12px!important;
+  border-radius:12px!important
+}
+
+/* Empty states should not dominate the page. */
+.p31j-empty,
+.p31j-sparse{
+  min-height:92px!important;
+  max-height:none!important;
+  padding:18px!important
+}
+#signals #signalList.p31j-sparse{
+  min-height:110px!important
+}
+
+/* HISTORY: slightly more product-like ledger. */
+#history #historyList.p31j-ledger{
+  background:linear-gradient(145deg,rgba(11,22,25,.95),rgba(6,14,17,.97))!important
+}
+#history #historyList .match,
+#history #historyList>div{
+  min-height:72px!important;
+  padding:13px 16px!important
+}
+#history #historyList .teams strong{font-size:13px!important}
+#history #historyList .teams small{font-size:9px!important}
+#history #historyList .score{font-size:19px!important}
+
+/* Mobile keeps the familiar bottom nav, but makes Home more obvious. */
+@media(max-width:999px){
+  #p31jHomeAction b{display:none!important}
+  #p31jHomeAction{min-width:34px!important;padding:7px 9px!important}
+}
+@media(max-width:760px){
+  .p31h-screen-copy h1{font-size:32px!important}
+  .p31h-screen-copy p{font-size:10.5px!important}
+  nav.bottom .navbtn[data-screen="home"]{
+    color:#bff6de!important
+  }
+}
