@@ -20,18 +20,21 @@
   <link rel="stylesheet" href="/p31-premium-ui.css?v=31d1">
   <link rel="stylesheet" href="/p31-spectrum.css?v=31d1">
   <link rel="stylesheet" href="/p31f-ticket-truth.css?v=31f21">
-  <link rel="stylesheet" href="/p31g-ui.css?v=31g1">
+  <link rel="stylesheet" href="/p31g-ui.css?v=31g21">
 </head>
 <body>
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="logo">MI</div><div><h1>MatchIntel Intelligence Desk</h1><small>Evidence → Consensus → Scenario</small></div></div>
     <div class="status-row" id="statusPills"><span class="pill warn">Gateway verificando…</span><span class="pill warn">Telegram verificando…</span><span class="pill warn">Provider verificando…</span><span class="pill warn">SHADOW</span></div>
+  
+    <div id="p31gUtilities" class="p31g-utilities">
+      <button id="installBtn" class="install hidden">Instalar MatchIntel</button>
+      <button id="alertsBtn" class="install alerts">🔔 Alertas</button>
+      <div id="alertsStatus" class="alert-status">Push ainda não configurado neste aparelho.</div>
+    </div>
   </header>
   <div id="offlineBanner" class="offline hidden">Offline — dados podem estar desatualizados.</div>
-  <button id="installBtn" class="install hidden">Instalar MatchIntel</button>
-  <button id="alertsBtn" class="install alerts">🔔 Ativar alertas críticos</button>
-  <div id="alertsStatus" class="alert-status">Push ainda não configurado neste aparelho.</div>
 
   <main>
     <section id="home" class="screen active">
@@ -170,20 +173,20 @@
 <script src="/value-board.js" type="module"></script>
 <script src="/operational-ux.js" type="module"></script>
 <script src="/history-expansion.js" type="module"></script>
-<script src="/daily-decision-center.js?v=31f13" type="module"></script>
+<script src="/daily-decision-center.js?v=31g21" type="module"></script>
 <script src="/live-operations.js?v=31d1" type="module"></script>
 <script src="/telegram-convergence.js" type="module"></script>
 <script src="/live-opportunity-engine.js" type="module"></script>
 <script src="/smart-alerts.js" type="module"></script>
 <script src="/backend-smart-alerts.js" type="module"></script>
-<script src="/home-command-deck.js" type="module"></script>
+<script src="/home-command-deck.js?v=31g21" type="module"></script>
 <script src="/external-source-assist.js" type="module"></script>
-<script src="/signal-history.js" type="module"></script>
+<script src="/signal-history.js?v=31g21" type="module"></script>
 <script src="/notification-recovery.js" type="module"></script>
 <script src="/visual-intake-p13.js?v=13.0.0"></script>
-<script src="/p27-home-command-center.js?v=27.0.0"></script>
+<script src="/p27-home-command-center.js?v=31g21"></script>
 <script src="/p28-ticket-premium.js?v=28.0.0"></script>
-<script src="/p29-live-radar.js?v=29.0.0"></script>
-  <script src="/p31f-ticket-truth.js?v=31f21" defer></script>
-  <script src="/p31g-ui.js?v=31g1" defer></script>
+<script src="/p29-live-radar.js?v=31g21"></script>
+  <script src="/p31f-ticket-truth.js?v=31g21" defer></script>
+  <script src="/p31g-ui.js?v=31g21" defer></script>
 </body></html>

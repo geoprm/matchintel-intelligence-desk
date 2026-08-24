@@ -123,11 +123,12 @@ async function load(){
     const ticketHist=tickets.map(t=>t?.metadata?.history||{});
     const ticketFixtures=Math.max(0,...ticketHist.map(x=>num(x.fixtures)));
     const ticketDepth=Math.max(0,...ticketHist.map(x=>num(x.backfilledDays??x.backfilled_days)));
+    const backtestFixtures=num(s?.walk_forward?.fixture_count||s?.fixture_count);
     const providerPill=qa('#statusPills .pill').map(x=>x.textContent||'').find(x=>/provider/i.test(x))||'';
     const pillMatch=providerPill.match(/(\d+)\s*$/);
     const pillQuota=pillMatch?num(pillMatch[1]):null;
-    const fixtures=num(h.fixtures)>0?num(h.fixtures):ticketFixtures;
-    const depth=num(h.backfilled_days)>0?num(h.backfilled_days):ticketDepth;
+    const fixtures=Math.max(num(h.fixtures),ticketFixtures,backtestFixtures);
+    const depth=Math.max(num(h.backfilled_days),ticketDepth);
     const quotaRaw=h.quota_daily_remaining??system.quota_daily_remaining??pillQuota;
     const quota=quotaRaw==null?null:num(quotaRaw);
     render(el,{
