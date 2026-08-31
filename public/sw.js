@@ -1,7 +1,8 @@
-const CACHE="matchintel-shell-p32f5-canonical-product-v1";
+const CACHE="matchintel-shell-p32f8-installed-propagation-v1";
 const ASSETS=["/","/index.html","/styles.css","/redesign-p12.css","/app.js","/daily-tickets.js","/performance-lab.js","/backtest-lab.js","/value-board.js","/signal-history.js","/notification-recovery.js","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/visual-intake-p13.css","/visual-intake-p13.js","/contingency-p23.js","/contingency-p23.css",
   "/p32f4-product-surface.js",
-  "/p32f4-product-surface.css"
+  "/p32f4-product-surface.css",
+  "/p32f8-pwa-update.js"
 ];
 
 self.addEventListener("install",e=>{
