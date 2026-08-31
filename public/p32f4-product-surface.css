@@ -1,0 +1,10 @@
+/* MATCHINTEL P32F.4 — canonical product schema presentation */
+.p32f4-kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.p32f4-badges{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.p32f4-state{font-style:normal;font-size:7px;border-radius:999px;padding:4px 6px;white-space:nowrap;font-weight:850;letter-spacing:.03em}
+.p32f4-state.observational{color:#f2d998;border:1px solid rgba(240,201,111,.18);background:rgba(240,201,111,.055)}
+.p32f4-state.promoted{color:#bff6de;border:1px solid rgba(88,230,173,.22);background:rgba(88,230,173,.07)}
+.p32f4-card.observational{border-color:rgba(240,201,111,.09)}
+.p32f4-card.promoted{border-color:rgba(88,230,173,.17)}
+.p32f4-evidence{display:block;margin-top:8px;color:#718985;font-size:7px}
+@media(max-width:760px){.p32f4-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
