@@ -12,3 +12,14 @@ test('measured zero numerator remains zero, zero denominator does not produce a 
 test('real historical examples display 5/13 and explicit missing reasons',()=>{const render=r=>renderCentral(r,{score:'—',minute:r.minute+'’',replay:r});assert.match(render(cases['com-cobertura']),/38,5%.*5 no alvo ÷ 13/);assert.match(render(cases['sem-cobertura']),/sem linhas de estatísticas/);assert.doesNotMatch(render(cases['sem-cobertura']),/0%/);});
 test('Live snapshot time cannot fake the time of a statistic',()=>{const m=fromLiveAnalysis({matchId:'x',homeTeam:'A',awayTeam:'B',minute:0,score:{home:0,away:0},observedAt:new Date(t).toISOString(),confirmedMetrics:[{metric:'shots',home:0,away:1}]});assert.equal(m.home_score,0);assert.equal(measurement(m,t).state,'missing');assert.match(renderCentral(m,{score:'0 × 0',minute:'0’'}),/não informa o horário por campo/);});
 test('Live ingestion rejects a simulated response',async()=>{await assert.rejects(loadLiveDesk(async()=>new Response(JSON.stringify({simulated:true,mode:'demo',matches:[]}))),/origem/);});
+
+import {cloudFixtures,fetchCloudFixtures} from '../public/central-live-source.mjs';
+const feed={mode:'live',simulated:false,liveAvailable:2,matches:[
+ {id:'a',home_team:'A',away_team:'B',status:'LIVE',clock:{minute:0,period:'1H'},score:{home:0,away:0},scoreStatus:'PROVISIONAL'},
+ {id:'a',home_team:'A',away_team:'B',status:'LIVE'},
+ {id:'b',home_team:'C',away_team:'D',status:'HT',clock:{minute:45}},
+ {id:'c',home_team:'E',away_team:'F',status:'FT'},
+ {id:'d',home_team:'G',away_team:'H',status:'SCHEDULED'},
+]};
+test('cloud listing opens independently of local gateway and preserves measured 0',async()=>{const r=await fetchCloudFixtures(async path=>{assert.equal(path,'/api/live-intelligence-fixtures');return new Response(JSON.stringify(feed));});assert.equal(r.reported,2);assert.equal(r.fixtures.length,2);assert.equal(r.fixtures[0].home_score,0);assert.equal(r.fixtures[0].minute,0);assert.equal(r.fixtures[0].provisional,true);assert.equal(r.fixtures[1].phase,'HT');assert.equal(r.fixtures[1].home_score,null);assert.equal(measurement(r.fixtures[0],t).state,'missing');});
+test('cloud listing differentiates genuine empty, a fetch error and simulation',async()=>{assert.deepEqual(cloudFixtures({...feed,liveAvailable:0,matches:[]}),{fixtures:[],reported:0});assert.throws(()=>cloudFixtures({...feed,simulated:true}));await assert.rejects(fetchCloudFixtures(async()=>new Response('',{status:503})));});

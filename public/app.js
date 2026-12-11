@@ -1,4 +1,4 @@
-import {loadLiveDesk} from "./central-live-source.mjs";
+import {loadLiveDesk,fetchCloudFixtures} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
 import {cases as centralCases} from "./central-replays.mjs";
 
@@ -491,7 +491,7 @@ function openMatch(key){
     <div class="card timeline">${ev.length?ev.map(e=>`<div class="event"><b>${esc(e.event_type)}</b>${e.side?` · ${esc(e.side)}`:""}<small>${e.observed_minute!=null?`${e.observed_minute}' observado`:`Detectado em ${fmtTime(e.detected_at)}`}</small></div>`).join(""):`<p class="note">Sem eventos registrados.</p>`}</div>
     <div class="section-title"><h2>Sinais ligados</h2><span>${sig.length}</span></div>
     <div class="card">${sig.length?sig.map(signalCard).join(""):empty("Sem sinais ligados","Esta sessão pode ter sido descoberta pelo scanner autônomo.")}</div>`;
-  centralKey=key; showCentral();
+  centralKey=key; cloudList.selected=null; showCentral();
 }
 function nav(screen){
   $$(".screen").forEach(x=>x.classList.toggle("active",x.id===screen));
@@ -691,7 +691,7 @@ function showCentral(){
  const m=$("#matchModal");if(!m.classList.contains("hidden"))return;
  centralOpener=document.activeElement;m.classList.remove("hidden");m.querySelector("button").focus();
 }
-function closeCentral(){$("#matchModal").classList.add("hidden");centralKey=null;if(centralOpener?.isConnected)centralOpener.focus();}
+function closeCentral(){$("#matchModal").classList.add("hidden");centralKey=null;cloudList.selected=null;if(centralOpener?.isConnected)centralOpener.focus();}
 document.addEventListener("keydown",e=>{
  const m=$("#matchModal");if(m.classList.contains("hidden"))return;
  if(e.key==="Escape"){e.preventDefault();closeCentral();}
@@ -716,10 +716,45 @@ liveDeskBtn?.addEventListener("click",async()=>{
   matches.forEach(m=>{
    const b=document.createElement("button");b.className="pill";b.textContent=m.home+" × "+m.away;
    b.onclick=()=>{
-    centralKey=null;
+    centralKey=null; cloudList.selected=null;
     $("#matchDetail").innerHTML=renderCentral(m,{minute:m.minute==null?"—":m.minute+"’",status:m.phase||m.competition,score:m.home_score==null||m.away_score==null?"—":m.home_score+" × "+m.away_score});showCentral();
    };output.append(b);
   });
  }catch{output.textContent="Não foi possível consultar o Live Intelligence. As leituras do Desk não foram alteradas.";}
  finally{liveDeskBtn.disabled=false;}
 });
+
+const cloudHosts=[...document.querySelectorAll('[data-central-cloud]')];
+const cloudList={entries:[],seenAt:null,selected:null,error:false,busy:false,reported:null,attemptAt:0};
+const cloudClock=m=>m.phase==='HT'?'Intervalo':m.minute==null?'Ao vivo':m.minute+'’';
+const cloudScore=m=>m.home_score==null||m.away_score==null?'—':m.home_score+' × '+m.away_score;
+function renderCloudList(){
+ for(const host of cloudHosts){
+  const keepFocus=host.contains(document.activeElement);
+  if(keepFocus&&!cloudList.error&&!cloudList.busy)continue;
+  host.innerHTML='<div class="central-cloud-title"><div><h2>Jogos ao vivo</h2><span>Live Intelligence na nuvem · sem Gateway</span></div><button type="button" data-cloud-reload '+(cloudList.busy?'aria-disabled="true"':'')+'>Atualizar</button></div>'+
+   '<p class="central-cloud-note" role="status">'+(cloudList.error?(cloudList.entries.length?'Conexão instável. Mostrando a última lista recebida.':'Não foi possível consultar a nuvem. Tente atualizar.'):(cloudList.busy&&!cloudList.entries.length?'Buscando partidas…':cloudList.entries.length?(cloudList.reported??cloudList.entries.length)+' ao vivo no feed · '+cloudList.entries.length+' exibido(s)':cloudList.reported?'O feed informa '+cloudList.reported+' partidas ao vivo, mas nenhuma veio nesta resposta.':'Nenhum jogo ao vivo no feed neste momento.'))+'</p>'+
+   (cloudList.seenAt?'<small class="central-cloud-note">Lista consultada às '+cloudList.seenAt.toLocaleTimeString('pt-BR',{timeZone:'America/Bahia',hour:'2-digit',minute:'2-digit'})+' (Bahia). Não é o horário das estatísticas.</small>':'')+
+   '<div class="central-cloud-games">'+cloudList.entries.map((m,i)=>'<button type="button" data-cloud-match="'+i+'"><span><b>'+esc(m.home)+'</b><b>'+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><span class="central-cloud-score"><b>'+esc(cloudScore(m))+'</b><small>'+esc(cloudClock(m))+(m.provisional?' · provisório':'')+'</small></span></button>').join('')+'</div>';
+  host.querySelector('[data-cloud-reload]')?.addEventListener('click',()=>{if(!cloudList.busy)refreshCloudList(true);});
+  host.querySelectorAll('[data-cloud-match]').forEach((b,i)=>b.onclick=()=>{cloudList.selected=cloudList.entries[i].match_key;openCloudFixture(cloudList.entries[i]);});
+ }
+}
+function openCloudFixture(m){
+ centralKey=null;
+ const label=(m.competition?m.competition+' · ':'')+(m.provisional?'Placar provisório':'Live Intelligence na nuvem');
+ $("#matchDetail").innerHTML=renderCentral(m,{minute:cloudClock(m),status:label,score:cloudScore(m)});
+ showCentral();
+}
+async function refreshCloudList(manual=false){
+ if(cloudList.busy||!manual&&(document.visibilityState==='hidden'||Date.now()-cloudList.attemptAt<55000))return;
+ cloudList.attemptAt=Date.now();cloudList.busy=true;renderCloudList();
+ try{
+  const result=await fetchCloudFixtures();
+  cloudList.entries=result.fixtures;cloudList.reported=result.reported;cloudList.seenAt=new Date();cloudList.error=false;
+  const selected=cloudList.entries.find(m=>m.match_key===cloudList.selected);
+  if(selected&&!$("#matchModal").classList.contains("hidden")&&!$("#matchDetail").contains(document.activeElement))openCloudFixture(selected);
+ }catch{cloudList.error=true;}
+ finally{cloudList.busy=false;renderCloudList();}
+}
+if(cloudHosts.length&&!requestedReplay){refreshCloudList();setInterval(refreshCloudList,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCloudList();});}
