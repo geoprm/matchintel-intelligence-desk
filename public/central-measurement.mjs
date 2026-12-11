@@ -7,6 +7,7 @@ export function measurement(match,now=Date.now()){
  const e=match?.stats?._matchintel?.measurement;
  const t=typeof e?.observedAt==='string'&&e.observedAt.includes('T')?Date.parse(e.observedAt):NaN;
  const values={},fieldMeta={},expired={};for(const key of Object.keys(fields)){
+  if(match?.statConflicts?.[key])continue;
   const v=measuredPair(e?.fields?.[key]);if(!v)continue;
   const meta=e?.fieldMeta?.[key],stamp=meta?Date.parse(meta.observedAt):t;
   if(meta&&(typeof meta.source!=='string'||!meta.source||!Number.isFinite(stamp)||stamp>now+30000||now-stamp>TTL)){expired[key]='Medição fora da janela ou sem rastreio válido.';continue;}

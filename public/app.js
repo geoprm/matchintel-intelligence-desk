@@ -1,4 +1,4 @@
-import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset} from "./central-live-source.mjs";
+import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
 import {cases as centralCases} from "./central-replays.mjs";
 
@@ -786,7 +786,7 @@ function cloudDetailMarkup(m){
  const x=cloudDetail?.key===m.match_key?cloudDetail:null;
  const mm={...m,stats:{_matchintel:{measurement:x?.measurement}},statConflicts:x?.statConflicts,statsReason:x?.reason};
  const label=[m.competition,m.provisional?'Placar provisório':'Live Intelligence na nuvem',x?.listStatus].filter(Boolean).join(' · ');
- return renderCentral(mm,{minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x});
+ return renderCentral(mm,{minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x?{...x,autoMode:navigator.connection?.saveData?'manual':x.listStatus?'paused':'auto'}:null});
 }
 function updateCloudDetail(m,initial=false){
  if(initial){detailFetch?.abort();cloudDetail={key:m.match_key,match:m};}
@@ -796,24 +796,27 @@ function updateCloudDetail(m,initial=false){
  const active=panel.contains(document.activeElement)?document.activeElement?.id:null;
  panel.innerHTML=cloudDetailMarkup(m);
  panel.querySelector('#central-refresh-stats')?.addEventListener('click',()=>readCloudDetails(m));
- if(active==='central-refresh-stats')panel.querySelector('#central-refresh-stats')?.focus();
+ if(active==='central-refresh-stats')panel.querySelector('#central-refresh-stats')?.focus({preventScroll:true});
  if(initial){showCentral();readCloudDetails(m);}
 }
-async function readCloudDetails(m){
+async function readCloudDetails(m,manual=true){
  if(cloudDetail?.key!==m.match_key||cloudDetail.busy||cloudList.selected!==m.match_key)return;
- if(Date.now()<detailRetryAfter){cloudDetail.reason='Limite de consultas atingido. Aguarde alguns minutos.';updateCloudDetail(m);return;}
- if(cloudDetail.lastRequestAt&&Date.now()-cloudDetail.lastRequestAt<30000)return;
+ const now=Date.now(),visible=document.visibilityState==='visible';
+ if(manual&&visible&&now<detailRetryAfter){cloudDetail.reason='Limite de consultas atingido. Aguarde alguns minutos.';updateCloudDetail(m);return;}
+ if(!canReadFixture({manual,visible,listed:!cloudList.error&&cloudList.entries.some(row=>row.match_key===m.match_key),live:!['FT','HT','PRE'].includes(m.phase),busy:cloudDetail.busy,saveData:navigator.connection?.saveData===true,now,lastRequestAt:cloudDetail.lastRequestAt,retryUntil:detailRetryAfter,failures:cloudDetail.failures}))return;
  const ctrl=new AbortController();detailFetch=ctrl;
  cloudDetail.busy=true;cloudDetail.lastRequestAt=Date.now();updateCloudDetail(m);
  const display=()=>cloudList.entries.find(row=>row.match_key===m.match_key)??m;
  try{
   const x=await fetchFixtureMeasurement(m,fetch,ctrl.signal);
   if(ctrl.signal.aborted||cloudList.selected!==m.match_key||cloudDetail?.key!==m.match_key)return;
-  if(x.retryAfter)detailRetryAfter=Date.now()+180000;
+  if(x.retryAfter)detailRetryAfter=Date.now()+(x.retryAfterMs??LIVE_STATS_FAILURE_MS);
+  cloudDetail.failures=x.measurement?0:1;
   Object.assign(cloudDetail,{reason:null},x);
   // A failed/empty consultation does not replace the timestamp of the last observation.
  }catch{
   if(ctrl.signal.aborted||cloudList.selected!==m.match_key||cloudDetail?.key!==m.match_key)return;
+  cloudDetail.failures=1;
   cloudDetail.reason='A consulta falhou. O horário de uma medição anterior não foi alterado.';
  }finally{
   if(!ctrl.signal.aborted&&cloudList.selected===m.match_key&&cloudDetail?.key===m.match_key){
@@ -839,4 +842,12 @@ async function refreshCloudList(manual=false){
   }
  }
 }
-if(cloudHosts.length&&!Object.hasOwn(centralCases,replayKey)){refreshCloudList();setInterval(refreshCloudList,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCloudList();});}
+function tickCloudDetail(){
+ if(document.visibilityState!=='visible'||!cloudList.selected||$('#matchModal').classList.contains('hidden'))return;
+ const m=cloudList.entries.find(row=>row.match_key===cloudList.selected);
+ if(m?.query)readCloudDetails(m,false);
+}
+if(cloudHosts.length&&!Object.hasOwn(centralCases,replayKey)){
+ refreshCloudList();setInterval(refreshCloudList,60000);setInterval(tickCloudDetail,15000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshCloudList();tickCloudDetail();}});
+}

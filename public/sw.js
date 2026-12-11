@@ -1,4 +1,4 @@
-const CACHE="matchintel-shell-central-20261211-8";
+const CACHE="matchintel-shell-central-20261211-9";
 const ASSETS=[
   "/",
   "/index.html",

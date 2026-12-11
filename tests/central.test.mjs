@@ -83,3 +83,28 @@ test('agenda asks for a bounded page after the current live matches',async()=>{
  await assert.rejects(fetchCloudAgenda(2001,()=>{throw Error('never') }),/Página/);
  await assert.rejects(fetchCloudAgenda(29,async()=>new Response(JSON.stringify({...feed,offset:20,date:'2026-12-11'}))),/confirmou/);
 });
+
+import {canReadFixture,retryAfterMs,LIVE_STATS_AUTO_MS,LIVE_STATS_FAILURE_MS} from '../public/central-live-source.mjs';
+test('only the open visible game gets periodic refresh, with data saver and retry gates',()=>{
+ const state={now:t+LIVE_STATS_AUTO_MS,lastRequestAt:t};
+ assert.equal(canReadFixture(state),true);
+ for(const opt of [{busy:true},{visible:false},{listed:false},{live:false},{saveData:true},{failures:1},{retryUntil:t+LIVE_STATS_AUTO_MS+1}])assert.equal(canReadFixture({...state,...opt}),false);
+ assert.equal(canReadFixture({...state,manual:true,saveData:true,listed:false,live:false}),true);
+ assert.equal(canReadFixture({...state,now:t+LIVE_STATS_AUTO_MS-1}),false);
+ assert.equal(canReadFixture({...state,failures:1,now:t+LIVE_STATS_FAILURE_MS}),true);
+ assert.equal(canReadFixture({...state,manual:true,now:t+29999}),false);
+});
+test('pause respects a longer provider Retry-After and uses a safe fallback',async()=>{
+ assert.equal(retryAfterMs('240',t),240000);
+ assert.equal(retryAfterMs(new Date(t+420000).toUTCString(),t),420000);
+ assert.equal(retryAfterMs('invalid',t),180000);
+ const x=await fetchFixtureMeasurement(fixture,async()=>new Response('',{status:429,headers:{'Retry-After':'300'}}));
+ assert.equal(x.retryAfterMs,300000);
+});
+test('an old valid metric is never shown as valid after a conflict on that metric',()=>{
+ const m={...measured,statConflicts:{corners:'Fontes divergiram',sot:'Fontes divergiram'}};
+ const d=measurement(m,t);
+ assert.equal(d.values.corners,undefined);assert.equal(d.values.sot,undefined);
+ assert.equal(onTargetRate(d.values,d.fieldMeta).value,null);
+ assert.deepEqual(d.values.shots,[2,1]);
+});

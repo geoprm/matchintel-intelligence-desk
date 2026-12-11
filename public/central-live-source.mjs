@@ -92,10 +92,23 @@ export function readCloudMeasurement(data,match,now=Date.now()){
  return {measurement:{...newest,schema:1,source:sourceCount===1?newest.source:'Múltiplas fontes',sourceFixture:sourceCount===1?newest.sourceFixture:null,fields,fieldMeta,sourceCount,kind:'provider_snapshot'},statConflicts};
 
 }
+export const LIVE_STATS_AUTO_MS=90000;
+export const LIVE_STATS_FAILURE_MS=180000;
+export function canReadFixture({manual=false,visible=true,listed=true,live=true,busy=false,saveData=false,now=Date.now(),lastRequestAt=null,retryUntil=0,failures=0}={}){
+ if(busy||!visible||now<retryUntil)return false;
+ if(!manual&&(!listed||!live||saveData))return false;
+ const gap=manual?30000:failures?LIVE_STATS_FAILURE_MS:LIVE_STATS_AUTO_MS;
+ return lastRequestAt==null||now-lastRequestAt>=gap;
+}
+export function retryAfterMs(value,now=Date.now()){
+ if(typeof value!=='string'||!value.trim())return LIVE_STATS_FAILURE_MS;
+ const ms=/^\d+$/.test(value.trim())?Number(value)*1000:Date.parse(value)-now;
+ return Number.isFinite(ms)?Math.max(LIVE_STATS_FAILURE_MS,ms):LIVE_STATS_FAILURE_MS;
+}
 export async function fetchFixtureMeasurement(match,fetcher=fetch,signal){
  if(!match.query||typeof match.fixtureId!=='string')return {reason:'A agenda não devolveu identificação suficiente.'};
  const r=await fetcher('/api/live-intelligence-match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({matchId:match.fixtureId,query:match.query}),cache:'no-store',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(36000)]):AbortSignal.timeout(36000)});
- if(r.status===429)return {reason:'Limite de consultas atingido. Tente de novo em alguns minutos.',retryAfter:true};
+ if(r.status===429)return {reason:'Limite de consultas atingido. Tente de novo em alguns minutos.',retryAfter:true,retryAfterMs:retryAfterMs(r.headers.get('retry-after'))};
  if(!r.ok)throw Error('Resposta de estatísticas indisponível');
  return readCloudMeasurement(await r.json(),match);
 }
