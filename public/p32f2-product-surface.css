@@ -1,0 +1,32 @@
+/* MATCHINTEL P32F.2 — PRODUCT SURFACE BINDING */
+#p32f2ProductSurface[hidden]{display:none!important}
+.p32f2-title{margin-top:22px!important}
+.p32f2-shell{overflow:hidden;border:1px solid rgba(107,213,237,.14);border-radius:20px;background:linear-gradient(145deg,rgba(8,22,27,.96),rgba(5,15,19,.98));box-shadow:0 18px 50px rgba(0,0,0,.14)}
+.p32f2-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:18px 20px;border-bottom:1px solid rgba(171,208,202,.09)}
+.p32f2-head small{display:block;color:#6bd5ed;font-size:8px;font-weight:850;letter-spacing:.14em}
+.p32f2-head strong{display:block;margin-top:4px;color:#eff9f6;font-size:16px}
+.p32f2-head p{max-width:850px;margin:5px 0 0;color:#8fa7a1;font-size:9px;line-height:1.5}
+.p32f2-actions{display:flex;align-items:center;gap:7px;flex:none}
+.p32f2-actions button,.p32f2-foot button{appearance:none;border:1px solid rgba(107,213,237,.18);border-radius:9px;background:rgba(107,213,237,.06);color:#bdeefa;padding:7px 9px;font-size:8px;font-weight:800;cursor:pointer}
+.p32f2-source{padding:7px 10px;border-radius:999px;font-size:8px;font-weight:850;white-space:nowrap}
+.p32f2-source.relay{border:1px solid rgba(88,230,173,.18);color:#bff6de;background:rgba(88,230,173,.07)}
+.p32f2-source.cloud{border:1px solid rgba(107,213,237,.18);color:#bdeefa;background:rgba(107,213,237,.07)}
+.p32f2-source.off{border:1px solid rgba(240,201,111,.18);color:#f6dfa7;background:rgba(240,201,111,.06)}
+.p32f2-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:rgba(171,208,202,.08)}
+.p32f2-kpis span{display:grid;gap:2px;padding:13px 16px;background:rgba(7,18,22,.96)}
+.p32f2-kpis small{font-size:7px;color:#718985;text-transform:uppercase;letter-spacing:.08em}
+.p32f2-kpis b{font-size:16px;color:#eaf6f2}
+.p32f2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
+.p32f2-card{padding:14px;border-radius:14px;border:1px solid rgba(171,208,202,.09);background:rgba(255,255,255,.018)}
+.p32f2-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.p32f2-card strong{color:#e8f5f1;font-size:11px;line-height:1.3}
+.p32f2-card em{font-style:normal;font-size:7px;color:#9bdccf;border:1px solid rgba(88,230,173,.14);border-radius:999px;padding:4px 6px;white-space:nowrap}
+.p32f2-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.p32f2-meta span{font-size:7.5px;color:#9bb0aa;background:rgba(255,255,255,.025);padding:4px 6px;border-radius:7px}
+.p32f2-card p{margin:9px 0 0;font-size:9px;line-height:1.55;color:#a9bbb7}
+.p32f2-card p.p32f2-muted{color:#6f8580}
+.p32f2-empty{padding:18px;color:#839b95;font-size:9px}
+.p32f2-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 15px 14px;color:#718985;font-size:7.5px}
+@media(max-width:760px){
+  .p32f2-head{padding:15px;display:grid}.p32f2-actions{justify-content:space-between}.p32f2-grid{grid-template-columns:1fr;padding:10px}.p32f2-kpis span{padding:11px}.p32f2-head strong{font-size:14px}.p32f2-foot{align-items:flex-start;flex-direction:column}
+}

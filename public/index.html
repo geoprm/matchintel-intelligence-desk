@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071016">
 <meta name="description" content="MatchIntel Intelligence Desk">
+<meta name="matchintel-release" content="2026.09.22-high1">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -25,8 +26,11 @@
   <link rel="stylesheet" href="/p31i-app.css?v=31i11">
   <link rel="stylesheet" href="/p31j-polish.css?v=31j1">
   <link rel="stylesheet" href="/p31p-xui-week.css?v=31.0.1">
-  <link rel="stylesheet" href="./p32d-product-wiring.css?v=P32D">\n  <link rel="stylesheet" href="/p32f2-product-surface.css?v=32f2fix2">
+  <link rel="stylesheet" href="/p32f2-product-surface.css?v=32f2fix2">
   <link rel="stylesheet" href="/p32f4-product-surface.css?v=32f4">
+<link rel="stylesheet" href="/today-desk.css?v=high1">
+<link rel="stylesheet" href="/high-value.css?v=high1">
+<link rel="stylesheet" href="/central-partida.css">
 </head>
 <body>
 <div class="app">
@@ -235,8 +239,9 @@
   </div>
 </div></div>
 
-<div id="matchModal" class="modal hidden"><div class="sheet">
-  <div class="sheet-head"><h3>Match Command Center</h3><button class="close" data-close="matchModal">×</button></div>
+<section class="central-review" aria-label="Fonte complementar"><button id="central-live-load" class="pill">Consultar Live Intelligence</button><div id="central-live-results" role="status"></div></section>
+<div id="matchModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="central-title"><div class="sheet">
+  <div class="sheet-head"><h3 id="central-title">Central da Partida</h3><button class="close" data-close="matchModal" aria-label="Fechar Central da Partida">×</button></div>
   <div id="matchDetail"></div>
 </div></div>
 
@@ -280,6 +285,7 @@
   <script src="/p31i-app.js?v=31i11" defer></script>
   <script src="/p31j-polish.js?v=31j1" defer></script>
   <script src="/p31p-xui-week.js?v=31.0.1"></script>
-  <script src="./p32d-product-wiring.js?v=P32D"></script>\n
-  <script src="/p32f4-product-surface.js?v=32f4" defer></script>
+  <script src="/today-desk.js?v=high1" defer></script>
+  <script src="/p32f4-product-surface.js?v=high1" defer></script>
+  <script src="/high-value.js?v=high1" defer></script>
 </body></html>

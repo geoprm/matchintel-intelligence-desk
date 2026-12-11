@@ -1,3 +1,6 @@
+import {loadLiveDesk} from "./central-live-source.mjs";
+import {renderCentral} from "./central-partida.mjs";
+import {cases as centralCases} from "./central-replays.mjs";
 
 const SUPABASE_URL = "https://tkzfkkqcgmzqjfcokrws.supabase.co";
 const SUPABASE_KEY = "sb_publishable_8l70j1YfLAOdNn2auEBYXA_tue5rP9T";
@@ -471,18 +474,8 @@ function openMatch(key){
   const stats=m.stats||{}, risks=Array.isArray(m.risks)?m.risks:[];
   const prob=qualifiedProbability(m);
   const rawProbNote=rawProbabilityNote(m);
-  const statPairs=[
-    ["Corners",statValue(m,stats.corners??stats.corner)],["Chutes",statValue(m,stats.shots??stats.total_shots)],
-    ["No alvo",statValue(m,stats.shots_on_goal??stats.sot)],["Vermelhos",statValue(m,stats.red_cards??stats.redCards)]
-  ];
   $("#matchDetail").innerHTML=`
-    <div class="card priority">
-      <div class="teams"><strong style="font-size:17px">${esc(m.home)} × ${esc(m.away)}</strong><small>${esc(m.competition||"")}</small></div>
-      <div style="display:flex;justify-content:space-between;align-items:end;margin-top:12px">
-        <div><span class="pill ok">${esc(isPrelive(m)&&!lifecycleFinished(m)?scheduledLabel(m):minuteLabel(m.minute,m.phase))}</span> <span class="pill">${esc(semanticStatusLabel(m))}</span></div>
-        <div class="score">${isPrelive(m)?"—":`${m.home_score??"—"} – ${m.away_score??"—"}`}</div>
-      </div>
-    </div>
+    ${renderCentral(m,{minute:isPrelive(m)?scheduledLabel(m):minuteLabel(m.minute,m.phase), status:semanticStatusLabel(m), score:m.home_score==null||m.away_score==null?"—":m.home_score+" × "+m.away_score})}
     <div class="section-title"><h2>Melhor leitura</h2><span>Probabilidade ≠ oportunidade</span></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;gap:12px"><div><strong>${esc(prob==null?(lifecycleFinished(m)?"Leitura histórica não auditável":"Sem leitura qualificada"):(m.best_market||"Sem mercado elegível"))}</strong><p class="note">${esc(prob==null?"A estimativa bruta foi preservada, mas não atende aos guardrails para promoção.":(m.best_explanation||"Sem explicação recebida do motor."))}</p>${rawProbNote}</div><div class="${prob==null?"prob-unqualified":""}" style="font-size:27px;font-weight:800">${prob==null?"—":Math.round(prob)+"%"}</div></div>
@@ -491,8 +484,6 @@ function openMatch(key){
     </div>
     <div class="section-title"><h2>Qualidade dos dados</h2><span>não é chance de acerto</span></div>
     <div class="card"><div style="display:flex;justify-content:space-between"><strong>${qualityLabel(m)}</strong><span class="note">${m.independent_sources||0} fonte(s) · ${m.conflicts||0} conflito(s)</span></div><div class="progress" style="margin-top:9px"><i style="width:${qualityWidth(m)}%"></i></div><p class="note">${esc(m.source_matrix_state||"Source Matrix sem estado informado.")}</p></div>
-    <div class="section-title"><h2>Estatísticas presentes</h2><span>somente campos recebidos</span></div>
-    <div class="stats">${statPairs.map(([a,b])=>`<div class="stat"><b>${esc(b)}</b><small>${a}</small></div>`).join("")}</div>
     ${marketIntelBlock(m)}
     <div class="section-title"><h2>Por quê / Riscos</h2><span>guardrails</span></div>
     <div class="card"><p class="note">${esc(m.best_explanation||"Sem justificativa adicional.")}</p>${risks.length?`<ul class="note warning">${risks.map(r=>`<li>${esc(typeof r==="string"?r:JSON.stringify(r))}</li>`).join("")}</ul>`:`<p class="note">Nenhum risco estruturado foi enviado.</p>`}</div>
@@ -500,7 +491,7 @@ function openMatch(key){
     <div class="card timeline">${ev.length?ev.map(e=>`<div class="event"><b>${esc(e.event_type)}</b>${e.side?` · ${esc(e.side)}`:""}<small>${e.observed_minute!=null?`${e.observed_minute}' observado`:`Detectado em ${fmtTime(e.detected_at)}`}</small></div>`).join(""):`<p class="note">Sem eventos registrados.</p>`}</div>
     <div class="section-title"><h2>Sinais ligados</h2><span>${sig.length}</span></div>
     <div class="card">${sig.length?sig.map(signalCard).join(""):empty("Sem sinais ligados","Esta sessão pode ter sido descoberta pelo scanner autônomo.")}</div>`;
-  $("#matchModal").classList.remove("hidden");
+  centralKey=key; showCentral();
 }
 function nav(screen){
   $$(".screen").forEach(x=>x.classList.toggle("active",x.id===screen));
@@ -509,7 +500,7 @@ function nav(screen){
 }
 $$(".navbtn").forEach(b=>b.onclick=()=>nav(b.dataset.screen));
 $("#plusBtn").onclick=()=>$("#actionModal").classList.remove("hidden");
-$$("[data-close]").forEach(b=>b.onclick=()=>$("#"+b.dataset.close).classList.add("hidden"));
+$$("[data-close]").forEach(b=>b.onclick=()=>b.dataset.close==="matchModal"?closeCentral():$("#"+b.dataset.close).classList.add("hidden"));
 $("#refreshNow").onclick=()=>{loadAll();$("#actionModal").classList.add("hidden")};
 $("#openEvidence").onclick=()=>{$("#actionModal").classList.add("hidden");$("#evidenceModal").classList.remove("hidden")};
 $$("[data-go-filter]").forEach(b=>b.onclick=()=>{state.liveFilter=b.dataset.goFilter;$("#actionModal").classList.add("hidden");nav("live");$$("#liveFilters button").forEach(x=>x.classList.toggle("active",x.dataset.filter===state.liveFilter));renderLive();bindMatchClicks()});
@@ -694,3 +685,41 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* P11_0_5_CANONICAL_CLOUD: lifecycle cloud dedup + provider-ID authority are enforced upstream. */
 
 /* P11_0_5_2_LIVE_PHASE_FRESHNESS_AUTHORITY: live truth is provider-time based upstream. */
+
+let centralKey=null,centralOpener=null;
+function showCentral(){
+ const m=$("#matchModal");if(!m.classList.contains("hidden"))return;
+ centralOpener=document.activeElement;m.classList.remove("hidden");m.querySelector("button").focus();
+}
+function closeCentral(){$("#matchModal").classList.add("hidden");centralKey=null;if(centralOpener?.isConnected)centralOpener.focus();}
+document.addEventListener("keydown",e=>{
+ const m=$("#matchModal");if(m.classList.contains("hidden"))return;
+ if(e.key==="Escape"){e.preventDefault();closeCentral();}
+ if(e.key==="Tab"){
+ const buttons=[...m.querySelectorAll('button:not([disabled]),a[href],summary')];
+ if(buttons.length===1||(e.shiftKey&&document.activeElement===buttons[0])||(!e.shiftKey&&document.activeElement===buttons.at(-1))){e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0])?.focus();}
+ }
+});
+setInterval(()=>{if(centralKey&&!$("#matchModal").classList.contains("hidden")&&!$("#matchDetail").contains(document.activeElement))openMatch(centralKey);},15000);
+const replayKey=new URL(location.href).searchParams.get("central");
+if(Object.hasOwn(centralCases,replayKey)){
+ const replay=centralCases[replayKey];
+ $("#matchDetail").innerHTML=renderCentral(replay,{minute:replay.minute+"’",status:replay.competition,score:"—",replay});showCentral();
+}
+
+const liveDeskBtn=document.querySelector("#central-live-load");
+liveDeskBtn?.addEventListener("click",async()=>{
+ const output=document.querySelector("#central-live-results");output.textContent="Consultando leituras do Live Intelligence…";liveDeskBtn.disabled=true;
+ try{
+  const matches=await loadLiveDesk();
+  output.textContent=matches.length?"Leituras do Live Intelligence":"O Live Intelligence não retornou partidas analisadas agora.";
+  matches.forEach(m=>{
+   const b=document.createElement("button");b.className="pill";b.textContent=m.home+" × "+m.away;
+   b.onclick=()=>{
+    centralKey=null;
+    $("#matchDetail").innerHTML=renderCentral(m,{minute:m.minute==null?"—":m.minute+"’",status:m.phase||m.competition,score:m.home_score==null||m.away_score==null?"—":m.home_score+" × "+m.away_score});showCentral();
+   };output.append(b);
+  });
+ }catch{output.textContent="Não foi possível consultar o Live Intelligence. As leituras do Desk não foram alteradas.";}
+ finally{liveDeskBtn.disabled=false;}
+});

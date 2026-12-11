@@ -1,0 +1,40 @@
+#miHighValue{scroll-margin-top:154px;margin:64px 0 18px;padding:28px;border:1px solid #294036;border-radius:12px;background:linear-gradient(145deg,#102019,#0d1617 70%);color:#edf2ec}
+#miHighValue .hv-head{display:flex;justify-content:space-between;gap:24px;align-items:start;padding-bottom:25px;border-bottom:1px solid #294036;margin-bottom:26px}
+#miHighValue h2{font-size:clamp(26px,3vw,37px)!important;margin:7px 0!important;letter-spacing:-.035em!important}
+#miHighValue .hv-head p{max-width:710px}
+#miHighValue .hv-mode{font-size:10px;letter-spacing:.1em;color:#b8edbb;border:1px solid #477652;background:#14281b;border-radius:999px;padding:8px 12px;white-space:nowrap}
+#miHighValue .hv-grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:25px;align-items:start}
+#miHighValue .hv-main{min-width:0}
+#miHighValue .hv-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:570px}
+#miHighValue .hv-math{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:22px 0;background:#294036;border:1px solid #294036;border-radius:9px;overflow:hidden}
+#miHighValue .hv-math>div{display:flex;flex-direction:column;gap:9px;background:#101b18;padding:18px;min-width:0}
+#miHighValue .hv-math span,#miHighValue .hv-totals span{font-size:11px;color:#9bafa2}
+#miHighValue .hv-math strong{font-size:21px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#miHighValue .hv-caveat{font-size:11px!important;line-height:1.6!important;color:#c1b997!important}
+#miHighValue .hv-subhead{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:32px 0 13px}
+#miHighValue h3{font-size:20px!important;line-height:1.3!important;margin:5px 0!important}
+#miHighValue .hv-subhead h3 span{color:#9ee9aa}
+#miHighValue .hv-subhead small{font-size:10px;color:#92a89a;text-align:right}
+#miHighValue .hv-candidates{display:grid;gap:8px}
+#miHighValue .hv-candidate{display:flex;justify-content:space-between;align-items:center;gap:14px;border:1px solid #2b3d33;border-radius:8px;background:#111d19;padding:14px}
+#miHighValue .hv-candidate small{font-size:10px;color:#9bb3a1}
+#miHighValue .hv-candidate h4{font-size:14px!important;margin:5px 0!important}
+#miHighValue .hv-candidate p{font-size:12px!important;color:#b5dabc!important}
+#miHighValue .hv-candidate span{display:block;font-size:10px;color:#9eafa1;margin-top:6px}
+#miHighValue .hv-candidate button{min-width:90px}
+#miHighValue .hv-candidate button[aria-pressed=true]{background:#a3edac!important;color:#102316!important}
+#miHighValue .hv-empty{padding:28px;border:1px dashed #42634b;border-radius:9px;background:#101a16}
+#miHighValue .hv-empty strong{font-size:14px}
+#miHighValue .hv-empty p{margin-top:8px!important;font-size:12px!important}
+#miHighValue .hv-side{border:1px solid #355340;border-radius:10px;background:#12251b;padding:21px;position:sticky;top:105px}
+#miHighValue .hv-side>p{font-size:12px!important;margin:11px 0!important}
+#miHighValue .hv-totals{border-block:1px solid #31503b;margin:18px 0;padding:6px 0}
+#miHighValue .hv-totals>div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #2b4234}
+#miHighValue .hv-totals>div:last-child{border-bottom:0}
+#miHighValue .hv-totals b{font-size:14px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+#miHighValue .hv-link-status{min-height:65px;color:#adbdad!important}
+#miHighValue .hv-side button{width:100%;opacity:.48;cursor:not-allowed!important}
+#miHighValue .hv-side small{display:block;margin-top:11px;color:#acbcae;font-size:10px;line-height:1.6}
+@media(max-width:1100px){#miHighValue .hv-grid{grid-template-columns:minmax(0,1fr) 255px}#miHighValue .hv-math strong{font-size:17px}}
+@media(max-width:760px){#miHighValue{margin:42px 0 16px;padding:18px;scroll-margin-top:18px}#miHighValue .hv-head{flex-direction:column;gap:8px}#miHighValue .hv-grid{grid-template-columns:1fr}#miHighValue .hv-side{position:static}#miHighValue .hv-math{grid-template-columns:1fr}#miHighValue .hv-math>div{padding:14px}#miHighValue .hv-subhead{align-items:start;flex-direction:column}#miHighValue .hv-subhead small{text-align:left}}
+@media(max-width:420px){#miHighValue .hv-controls{grid-template-columns:1fr}#miHighValue .hv-candidate{align-items:start;flex-direction:column}#miHighValue .hv-candidate button{width:100%}}

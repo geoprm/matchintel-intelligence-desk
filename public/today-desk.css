@@ -1,0 +1,129 @@
+/* Scoped replacement for Home; existing operational screens keep their contracts. */
+html[data-today-desk] body{background:#080d0e!important;--x-green:#8ee5a2;--x-gold:#8ee5a2;--x-text:#edf2ec;--x-muted:#a0ada8}
+html[data-today-desk] .app{max-width:1440px!important}
+html[data-today-desk] .topbar{background:#080d0e!important;backdrop-filter:none!important;box-shadow:none!important;padding:14px 28px!important;min-height:76px!important;gap:18px!important;border-bottom:1px solid #23302c!important}
+html[data-today-desk] .brand{min-width:0!important;gap:10px!important;flex-wrap:nowrap!important}
+html[data-today-desk] .brand .logo{width:38px!important;height:38px!important;background:none!important;border:0!important;box-shadow:none!important;flex:0 0 38px!important}
+html[data-today-desk] .brand img{display:block;width:36px;height:36px;object-fit:contain}
+html[data-today-desk] .topbar .brand h1{font-size:16px!important;max-width:none!important;line-height:1.25!important}
+html[data-today-desk] .brand small,html[data-today-desk] #p31jHomeAction,html[data-today-desk] .p31h-build-badge{display:none!important}
+html[data-today-desk] #p31hAmbient{display:none!important}
+html[data-today-desk] main{padding:0 28px 100px!important;max-width:1440px!important}
+@media(min-width:900px){html[data-today-desk] nav.bottom{top:91px!important;transform:none!important;max-height:calc(100vh - 108px);overflow-y:auto}}
+#home.mi-home{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
+#home.mi-home:not(.mi-show-operations)>:not(#miToday){display:none!important}
+#home.mi-home>.p31h-screen-head{display:none!important}
+#miToday{font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#edf2ec;--mi-muted:#a0ada8;--mi-line:#25322e;--mi-green:#a3edac;--mi-panel:#101819}
+#miToday *{box-sizing:border-box}
+#miToday .mi-intro{display:flex;justify-content:space-between;gap:30px;align-items:center;padding:38px 0 30px;border-bottom:1px solid var(--mi-line);margin-bottom:28px}
+#miToday .mi-eyebrow{display:block;font-size:10px;letter-spacing:.16em;font-weight:700;color:var(--mi-green);line-height:1.6}
+#miToday h1{font-size:clamp(28px,3vw,42px)!important;font-weight:650!important;line-height:1.2!important;letter-spacing:-.045em!important;margin:10px 0!important}
+#miToday p{color:var(--mi-muted)!important;font-size:13px;line-height:1.65;margin:0}
+#miToday .mi-session{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:150px}
+#miToday .mi-session span{font-size:9px;letter-spacing:.12em;color:var(--mi-muted)}
+#miToday .mi-session b{font-size:16px;font-weight:500}
+#miToday .mi-session small{font-size:11px}
+#miToday .mi-workspace{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:28px;align-items:start}
+#miAnalysisSlot{min-width:0}
+#miToday #p32f2ProductSurface{margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#miToday .mi-overview{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+#miToday h2{font-size:23px!important;letter-spacing:-.025em!important;line-height:1.25!important;margin:5px 0 0!important}
+#miToday .mi-connection{font-size:11px;padding:7px 10px;color:#b5d8c2;border:1px solid #2c4937;border-radius:5px;background:#101e17}
+#miToday .mi-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 0;border-top:1px solid var(--mi-line);border-bottom:1px solid var(--mi-line);margin-bottom:22px}
+#miToday .mi-summary>div{display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--mi-line);padding-left:22px}
+#miToday .mi-summary>div:first-child{padding-left:0}
+#miToday .mi-summary>div:last-child{border:0}
+#miToday .mi-summary b{font-size:30px;line-height:1.1;font-weight:550;font-variant-numeric:tabular-nums;color:#eaf8e9}
+#miToday .mi-summary span{color:var(--mi-muted);font-size:11px;line-height:1.5}
+#miToday .mi-controls{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:14px;margin-bottom:14px}
+#miToday label{font-size:11px;color:var(--mi-muted);display:flex;flex-direction:column;gap:7px}
+#miToday input,#miToday select{font-family:inherit;font-size:13px;min-height:44px;width:100%;padding:10px 12px;border-radius:6px!important;background:#0d1516!important;border:1px solid #304039!important;color:#e8efe9!important;outline-offset:3px}
+#miToday input::placeholder{color:#82958c}
+#miToday button{cursor:pointer;font-family:inherit;min-height:44px;font-size:12px;font-weight:600;border-radius:6px!important;padding:9px 14px;background:#15221d!important;color:#d6e9dc!important;border:1px solid #304437;box-shadow:none!important;transform:none!important}
+#miToday button:hover{border-color:#87ba8a;background:#203028!important}
+#miToday :is(input,select,button,summary):focus-visible{outline:2px solid #a3edac!important;outline-offset:3px}
+#miToday .mi-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap}
+#miToday .mi-filters{display:flex;gap:4px;align-items:center}
+#miToday .mi-filters button{border-color:transparent;background:transparent!important;color:#96a99e!important}
+#miToday .mi-filters button[aria-pressed=true]{background:#a3edac!important;color:#102316!important;box-shadow:none!important}
+#miToday .mi-source-controls{display:flex;gap:8px;align-items:end}
+#miToday .mi-source-controls label{flex-direction:row;align-items:center;gap:8px}
+#miToday .mi-source-controls select{width:116px}
+#miToday .mi-read-note{font-size:10px;margin:14px 0 18px;color:#8fa498!important;line-height:1.5}
+#miToday .mi-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+#miToday .mi-reading{background:var(--mi-panel)!important;border:1px solid #2a3933!important;border-radius:10px!important;padding:19px!important;box-shadow:none!important;min-width:0;overflow-wrap:anywhere}
+#miToday .mi-reading-top{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#8fa799;line-height:1.5;min-height:15px}
+#miToday .mi-reading-top span:first-child{color:#bbd7bf;font-weight:650;letter-spacing:.03em;white-space:nowrap}
+#miToday .mi-reading-top span:last-child{text-align:right}
+#miToday .mi-reading h3{font-size:16px!important;letter-spacing:-.015em!important;line-height:1.5!important;font-weight:600!important;margin:13px 0 5px!important;color:#f0f4ed!important}
+#miToday .mi-market{font-size:13px;color:var(--mi-green);line-height:1.5;margin-bottom:17px}
+#miToday .mi-reading-metrics{display:grid;grid-template-columns:1.25fr 1fr .6fr;border-top:1px solid #26342e;border-bottom:1px solid #26342e;padding:13px 0;margin-bottom:13px;gap:8px}
+#miToday .mi-reading-metrics>div{display:flex;flex-direction:column;gap:6px}
+#miToday .mi-reading-metrics span{font-size:10px;color:#99ada2}
+#miToday .mi-reading-metrics b{font-size:23px;font-weight:550;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:#edf4ed}
+#miToday .mi-reading-metrics small{font-size:11px;font-weight:400;letter-spacing:0;margin-left:2px}
+#miToday .mi-reading-status{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;font-size:9px;font-weight:650;letter-spacing:.025em;color:#dbca8f;line-height:1.6;margin-bottom:10px}
+#miToday .mi-reading-status span{font-weight:400;letter-spacing:0;color:#9aaa9f}
+#miToday .mi-reason{font-size:12px;line-height:1.65;color:#b7c4bc!important}
+#miToday .mi-limitations{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+#miToday .mi-limitations span{padding:4px 6px;background:#20221b;color:#cebf96;border:1px solid #34382b;border-radius:4px;font-size:9px;line-height:1.5}
+#miToday details{border-top:1px solid #2a3933;margin-top:16px;padding-top:4px}
+#miToday summary{font-size:12px;line-height:1.6;cursor:pointer;min-height:44px;padding:12px 0;color:#c7e7cc;list-style-position:inside}
+#miToday .mi-dossier{padding:4px 0 6px}
+#miToday h4{font-size:12px;line-height:1.5;margin:12px 0;color:#e7efe8}
+#miToday dl{margin:0}
+#miToday dl>div{padding:9px 0;border-bottom:1px solid #23312a}
+#miToday dt{color:#8ba194;font-size:10px;line-height:1.5}
+#miToday dd{margin:4px 0 0;font-size:12px;color:#c4d1c8;line-height:1.5}
+#miToday .mi-dossier p,#miToday li{font-size:12px;line-height:1.65;color:#b9c8bf!important}
+#miToday ul{padding-left:18px}
+#miToday .mi-sidebar{display:flex;flex-direction:column;gap:20px}
+#miToday .mi-brief,#miToday .mi-route{border:1px solid #2b3931;background:#0e1713;border-radius:10px;padding:22px}
+#miToday .mi-brief h2{font-size:22px!important;line-height:1.35!important;margin:12px 0!important;letter-spacing:-.025em!important}
+#miToday .mi-brief p{font-size:12px;margin-bottom:12px}
+#miToday .mi-status-note{display:block;border-top:1px solid #2e4234;padding-top:14px;margin-top:14px;font-size:10px;color:#d1c39c;line-height:1.6}
+#miToday .mi-route{background:#0e1516}
+#miToday .mi-route h2{font-size:18px!important;margin-bottom:16px!important}
+#miToday .mi-route button{display:flex;flex-direction:column;align-items:start;width:100%;padding:12px 0;border:0;border-bottom:1px solid #28382f;background:transparent!important;color:#e7eee7!important;font-size:12px;border-radius:0!important;gap:5px;text-align:left}
+#miToday .mi-route button span{font-size:10px;font-weight:400;color:#91a69a}
+#miToday .mi-footnote{font-size:11px;padding:0 4px}
+#miToday .mi-results{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 0;font-size:11px;color:#96a99e}
+#miToday [hidden]{display:none!important}
+#miToday .mi-empty{grid-column:1/-1;border:1px dashed #384b3e;padding:40px 24px;border-radius:10px}
+#miToday .mi-empty h3{font-size:18px!important;line-height:1.4!important;margin:0 0 10px!important}
+@media(min-width:1100px){#miToday .mi-sidebar{position:sticky;top:106px}}
+@media(max-width:1100px){#miToday .mi-workspace{grid-template-columns:minmax(0,1fr) 230px;gap:20px}#miToday .mi-readings{grid-template-columns:1fr}}
+@media(max-width:760px){
+ html[data-today-desk] main{padding:0 16px 100px!important}
+ html[data-today-desk] .topbar{position:relative!important;padding:12px 16px!important;display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+ html[data-today-desk] .brand{flex:1!important}
+ html[data-today-desk] .topbar .brand h1{font-size:14px!important;max-width:190px!important}
+ html[data-today-desk] #statusPills{order:3!important;width:100%!important;justify-content:flex-start!important;gap:5px!important}
+ html[data-today-desk] #statusPills>*{font-size:9px!important;padding:4px 7px!important}
+ html[data-today-desk] #p31gUtilities{margin:0!important;width:auto!important;gap:5px!important;flex-wrap:wrap!important}
+ html[data-today-desk] #installBtn{display:none!important}
+ html[data-today-desk] #alertsBtn{font-size:10px!important;min-height:38px!important;padding:8px!important}
+ #miToday .mi-intro{padding:24px 0 20px;margin-bottom:24px}
+ #miToday .mi-intro h1{font-size:30px!important;max-width:290px}
+ #miToday .mi-intro p{font-size:12px;max-width:310px}
+ #miToday .mi-session{display:none}
+ #miToday .mi-workspace{grid-template-columns:1fr}
+ #miToday .mi-overview h2{font-size:21px!important}
+ #miToday .mi-connection{font-size:9px;padding:6px 7px}
+ #miToday .mi-summary{padding:15px 0;margin-bottom:18px}
+ #miToday .mi-summary>div{padding-left:13px}
+ #miToday .mi-summary b{font-size:25px}
+ #miToday .mi-summary span{font-size:10px;max-width:85px}
+ #miToday .mi-controls{grid-template-columns:1fr}
+ #miToday .mi-controls>label:last-child{flex-direction:row;align-items:center}
+ #miToday .mi-controls>label:last-child select{flex:1;min-width:0}
+ #miToday .mi-toolbar{gap:12px}
+ #miToday .mi-filters{width:100%}
+ #miToday .mi-filters button{flex:1}
+ #miToday .mi-source-controls{width:100%;justify-content:space-between}
+ #miToday .mi-readings{grid-template-columns:1fr}
+ #miToday .mi-reading{padding:18px!important}
+ #miToday .mi-sidebar{display:grid;grid-template-columns:1fr}
+ #miToday .mi-brief{order:2}
+}
+@media(prefers-reduced-motion:reduce){#miToday *{scroll-behavior:auto!important;transition:none!important}}
