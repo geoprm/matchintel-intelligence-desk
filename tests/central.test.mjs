@@ -32,3 +32,17 @@ test('selected-partida provider snapshot preserves measured zero, scope and prov
 test('raw incompatible identity, stale and score-only inputs cannot replace statistics',()=>{for(const s of [{...snapshot,providerMatchId:'OTHER'},{...snapshot,observedAt:new Date(t-180001).toISOString()},{...snapshot,metrics:{}}])assert.equal(readCloudMeasurement(cloudData([s]),fixture,t).measurement,undefined);});
 test('concurrent disagreement removes only the disputed fields',()=>{const other={...snapshot,provider:'espn',providerMatchId:'8',metrics:{corners:{home:8,away:0}}};const x=readCloudMeasurement(cloudData([snapshot,other]),fixture,t);assert.equal(x.measurement.fields.corners,undefined);assert.deepEqual(x.measurement.fields.shots,[4,5]);assert.match(x.statConflicts.corners,/divergiram/);});
 test('429 triggers a retry pause indication, not an invented measurement',async()=>{const x=await fetchFixtureMeasurement(fixture,async(path,opts)=>{assert.equal(path,'/api/live-intelligence-match');assert.equal(opts.method,'POST');return new Response('',{status:429});});assert.equal(x.retryAfter,true);assert.equal(x.measurement,undefined);});
+
+test('accepts complementary sources per field without counting them as consensus',()=>{
+ const b={...snapshot,provider:'espn',providerMatchId:'8',observedAt:new Date(t-12000).toISOString(),metricScopes:{xg:'MATCH'},metrics:{xg:{home:0,away:0.22}}};
+ const x=readCloudMeasurement(cloudData([snapshot,b]),fixture,t);
+ assert.equal(x.measurement.sourceCount,2);assert.deepEqual(x.measurement.fields.xg,[0,.22]);assert.equal(x.measurement.fieldMeta.xg.source,'espn');assert.equal(x.measurement.fieldMeta.corners.source,'365scores');
+ const m=measurement({stats:{_matchintel:{measurement:x.measurement}}},t+175000);assert.equal(m.values.xg,undefined);assert.deepEqual(m.values.corners,[1,0]);assert.ok(m.expired.xg);
+});
+test('descriptive ratio abstains when numerator and denominator come from different snapshots',()=>{
+ const v={shots:[4,5],sot:[2,2]};
+ const a={source:'365scores',sourceFixture:'1',observedAt:new Date(t).toISOString()};
+ assert.equal(onTargetRate(v,{shots:a,sot:{...a,source:'espn'}}).value,null);
+ assert.equal(onTargetRate(v,{shots:a,sot:{...a,observedAt:new Date(t+1000).toISOString()}}).value,null);
+ assert.equal(onTargetRate(v,{shots:a,sot:a}).value,400/9);
+});

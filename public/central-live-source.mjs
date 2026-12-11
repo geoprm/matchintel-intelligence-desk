@@ -58,13 +58,22 @@ export function readCloudMeasurement(data,match,now=Date.now()){
   return [{schema:1,source:s.provider,sourceFixture:s.providerMatchId,observedAt:new Date(t).toISOString(),providerUpdatedAt:typeof s.providerUpdatedAt==='string'&&Number.isFinite(Date.parse(s.providerUpdatedAt))?s.providerUpdatedAt:null,minute:count(s.clock?.minute),period:s.clock?.period,fields,kind:'provider_snapshot'}];
  });
  if(!obs.length)return {reason:'As fontes não entregaram uma medição válida e recente para este jogo.'};
- obs.sort((a,b)=>Object.values(b.fields).flat().filter(v=>v!==null).length-Object.values(a.fields).flat().filter(v=>v!==null).length||Date.parse(b.observedAt)-Date.parse(a.observedAt));
- const selected=obs[0],statConflicts={};
- for(const [key,value] of Object.entries(selected.fields)){
-  const others=obs.filter(v=>v.source!==selected.source&&v.period===selected.period&&v.minute===selected.minute&&Math.abs(Date.parse(v.observedAt)-Date.parse(selected.observedAt))<=60000&&v.fields[key]);
-  if(others.some(v=>v.fields[key].some((n,i)=>n!==null&&value[i]!==null&&n!==value[i]))){delete selected.fields[key];statConflicts[key]='Fontes divergiram na mesma janela de observação.';}
+ const fields={},fieldMeta={},statConflicts={};
+ for(const key of Object.values(fieldMap)){
+  const reports=obs.filter(e=>e.fields[key]);
+  if(!reports.length)continue;
+  reports.sort((a,b)=>b.fields[key].filter(v=>v!==null).length-a.fields[key].filter(v=>v!==null).length||Date.parse(b.observedAt)-Date.parse(a.observedAt));
+  const first=reports[0],value=first.fields[key];
+  const comparable=reports.slice(1).filter(e=>e.source!==first.source&&first.period!=null&&Number.isInteger(first.minute)&&e.period===first.period&&e.minute===first.minute&&Math.abs(Date.parse(e.observedAt)-Date.parse(first.observedAt))<=60000);
+  if(comparable.some(e=>e.fields[key].some((n,k)=>n!==null&&value[k]!==null&&n!==value[k]))){statConflicts[key]='Fontes divergiram na mesma janela de observação.';continue;}
+  fields[key]=value;
+  fieldMeta[key]={source:first.source,sourceFixture:first.sourceFixture,observedAt:first.observedAt,providerUpdatedAt:first.providerUpdatedAt,minute:first.minute,period:first.period};
  }
- return Object.keys(selected.fields).length?{measurement:selected,statConflicts}:{reason:'As fontes divergem nos campos medidos.',statConflicts};
+ if(!Object.keys(fields).length)return {reason:'As fontes divergem nos campos medidos.',statConflicts};
+ const fieldStamps=Object.values(fieldMeta),newest=fieldStamps.slice().sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt))[0];
+ const sourceCount=new Set(fieldStamps.map(x=>x.source)).size;
+ return {measurement:{...newest,schema:1,source:sourceCount===1?newest.source:'Múltiplas fontes',sourceFixture:sourceCount===1?newest.sourceFixture:null,fields,fieldMeta,sourceCount,kind:'provider_snapshot'},statConflicts};
+
 }
 export async function fetchFixtureMeasurement(match,fetcher=fetch,signal){
  if(!match.query||typeof match.fixtureId!=='string')return {reason:'A agenda não devolveu identificação suficiente.'};
