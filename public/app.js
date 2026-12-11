@@ -725,6 +725,11 @@ liveDeskBtn?.addEventListener("click",async()=>{
 });
 
 const cloudHosts=[...document.querySelectorAll('[data-central-cloud]')];
+function positionCloudHome(){
+ const list=document.querySelector('#home [data-central-cloud]'),intro=document.querySelector('#miToday .mi-intro');
+ if(list&&intro)intro.after(list);
+}
+if(document.readyState==='complete')positionCloudHome();else document.addEventListener('DOMContentLoaded',positionCloudHome,{once:true});
 const cloudList={entries:[],seenAt:null,selected:null,error:false,busy:false,reported:null,attemptAt:0};
 const cloudClock=m=>m.phase==='HT'?'Intervalo':m.minute==null?'Ao vivo':m.minute+'’';
 const cloudScore=m=>m.home_score==null||m.away_score==null?'—':m.home_score+' × '+m.away_score;
