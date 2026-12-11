@@ -39,6 +39,10 @@
       "destination": "https://matchintel-live.vercel.app/api/matches/today?scope=live&limit=20"
     },
     {
+      "source": "/api/live-intelligence-agenda/:offset(\\d{1,4})",
+      "destination": "https://matchintel-live.vercel.app/api/matches/today?scope=live&limit=10&offset=:offset"
+    },
+    {
       "source": "/api/live-intelligence-analysis",
       "destination": "https://matchintel-live.vercel.app/api/analysis/live"
     },

@@ -69,3 +69,17 @@ test('Desk cache and local alerts do not claim that the Live cloud is down',()=>
   else {assert.match(el.innerHTML,/MÓDULOS DESK/);assert.doesNotMatch(el.innerHTML,/sem nuvem|nuvem indisponível/i);}
  }
 });
+
+import {agendaOffset,fetchCloudAgenda} from '../public/central-live-source.mjs';
+test('agenda asks for a bounded page after the current live matches',async()=>{
+ assert.equal(agendaOffset(20,29),29);
+ assert.equal(agendaOffset(20,7),20);
+ assert.equal(agendaOffset(20,null),null);
+ const result=await fetchCloudAgenda(29,async path=>{
+  assert.equal(path,'/api/live-intelligence-agenda/29');
+  return new Response(JSON.stringify({...feed,offset:29,hasMore:true,date:'2026-12-11',matches:[{id:'p',status:'PRE',home_team:'A',away_team:'B'}]}));
+ });
+ assert.equal(result.next,30);assert.equal(result.upcoming.length,1);
+ await assert.rejects(fetchCloudAgenda(2001,()=>{throw Error('never') }),/Página/);
+ await assert.rejects(fetchCloudAgenda(29,async()=>new Response(JSON.stringify({...feed,offset:20,date:'2026-12-11'}))),/confirmou/);
+});
