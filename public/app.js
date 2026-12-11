@@ -1,4 +1,4 @@
-import {loadLiveDesk,fetchCloudFixtures} from "./central-live-source.mjs";
+import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
 import {cases as centralCases} from "./central-replays.mjs";
 
@@ -691,7 +691,7 @@ function showCentral(){
  const m=$("#matchModal");if(!m.classList.contains("hidden"))return;
  centralOpener=document.activeElement;m.classList.remove("hidden");m.querySelector("button").focus();
 }
-function closeCentral(){$("#matchModal").classList.add("hidden");centralKey=null;cloudList.selected=null;if(centralOpener?.isConnected)centralOpener.focus();}
+function closeCentral(){$("#matchModal").classList.add("hidden");centralKey=null;cloudList.selected=null;detailFetch?.abort();if(centralOpener?.isConnected)centralOpener.focus();}
 document.addEventListener("keydown",e=>{
  const m=$("#matchModal");if(m.classList.contains("hidden"))return;
  if(e.key==="Escape"){e.preventDefault();closeCentral();}
@@ -742,15 +742,50 @@ function renderCloudList(){
    (cloudList.seenAt?'<small class="central-cloud-note">Lista consultada às '+cloudList.seenAt.toLocaleTimeString('pt-BR',{timeZone:'America/Bahia',hour:'2-digit',minute:'2-digit'})+' (Bahia). Não é o horário das estatísticas.</small>':'')+
    '<div class="central-cloud-games">'+cloudList.entries.map((m,i)=>'<button type="button" data-cloud-match="'+i+'"><span><b>'+esc(m.home)+'</b><b>'+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><span class="central-cloud-score"><b>'+esc(cloudScore(m))+'</b><small>'+esc(cloudClock(m))+(m.provisional?' · provisório':'')+'</small></span></button>').join('')+'</div>';
   host.querySelector('[data-cloud-reload]')?.addEventListener('click',()=>{if(!cloudList.busy)refreshCloudList(true);});
-  host.querySelectorAll('[data-cloud-match]').forEach((b,i)=>b.onclick=()=>{cloudList.selected=cloudList.entries[i].match_key;openCloudFixture(cloudList.entries[i]);});
+  host.querySelectorAll('[data-cloud-match]').forEach((b,i)=>b.onclick=()=>{cloudList.selected=cloudList.entries[i].match_key;updateCloudDetail(cloudList.entries[i],true);});
  }
 }
-function openCloudFixture(m){
- centralKey=null;
+
+let cloudDetail=null,detailFetch=null,detailRetryAfter=0;
+function cloudDetailMarkup(m){
+ const x=cloudDetail?.key===m.match_key?cloudDetail:null;
+ const mm={...m,stats:{_matchintel:{measurement:x?.measurement}},statConflicts:x?.statConflicts,statsReason:x?.reason};
  const label=(m.competition?m.competition+' · ':'')+(m.provisional?'Placar provisório':'Live Intelligence na nuvem');
- $("#matchDetail").innerHTML=renderCentral(m,{minute:cloudClock(m),status:label,score:cloudScore(m)});
- showCentral();
+ return renderCentral(mm,{minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x});
 }
+function updateCloudDetail(m,initial=false){
+ if(initial){detailFetch?.abort();cloudDetail={key:m.match_key};}
+ if(cloudList.selected!==m.match_key)return;
+ const panel=$("#matchDetail");
+ const active=panel.contains(document.activeElement)?document.activeElement?.id:null;
+ panel.innerHTML=cloudDetailMarkup(m);
+ panel.querySelector('#central-refresh-stats')?.addEventListener('click',()=>readCloudDetails(m));
+ if(active==='central-refresh-stats')panel.querySelector('#central-refresh-stats')?.focus();
+ if(initial){showCentral();readCloudDetails(m);}
+}
+async function readCloudDetails(m){
+ if(cloudDetail?.key!==m.match_key||cloudDetail.busy||cloudList.selected!==m.match_key)return;
+ if(Date.now()<detailRetryAfter){cloudDetail.reason='Limite de consultas atingido. Aguarde alguns minutos.';updateCloudDetail(m);return;}
+ if(cloudDetail.lastRequestAt&&Date.now()-cloudDetail.lastRequestAt<30000)return;
+ const ctrl=new AbortController();detailFetch=ctrl;
+ cloudDetail.busy=true;cloudDetail.lastRequestAt=Date.now();updateCloudDetail(m);
+ const display=()=>cloudList.entries.find(row=>row.match_key===m.match_key)??m;
+ try{
+  const x=await fetchFixtureMeasurement(m,fetch,ctrl.signal);
+  if(ctrl.signal.aborted||cloudList.selected!==m.match_key||cloudDetail?.key!==m.match_key)return;
+  if(x.retryAfter)detailRetryAfter=Date.now()+180000;
+  Object.assign(cloudDetail,{reason:null},x);
+  // A failed/empty consultation does not replace the timestamp of the last observation.
+ }catch{
+  if(ctrl.signal.aborted||cloudList.selected!==m.match_key||cloudDetail?.key!==m.match_key)return;
+  cloudDetail.reason='A consulta falhou. O horário de uma medição anterior não foi alterado.';
+ }finally{
+  if(!ctrl.signal.aborted&&cloudList.selected===m.match_key&&cloudDetail?.key===m.match_key){
+   cloudDetail.busy=false;updateCloudDetail(display());
+  }
+ }
+}
+
 async function refreshCloudList(manual=false){
  if(cloudList.busy||!manual&&(document.visibilityState==='hidden'||Date.now()-cloudList.attemptAt<55000))return;
  cloudList.attemptAt=Date.now();cloudList.busy=true;renderCloudList();
@@ -758,7 +793,7 @@ async function refreshCloudList(manual=false){
   const result=await fetchCloudFixtures();
   cloudList.entries=result.fixtures;cloudList.reported=result.reported;cloudList.seenAt=new Date();cloudList.error=false;
   const selected=cloudList.entries.find(m=>m.match_key===cloudList.selected);
-  if(selected&&!$("#matchModal").classList.contains("hidden")&&!$("#matchDetail").contains(document.activeElement))openCloudFixture(selected);
+  if(selected&&!$("#matchModal").classList.contains("hidden")&&!$("#matchDetail").contains(document.activeElement))updateCloudDetail(selected);
  }catch{cloudList.error=true;}
  finally{cloudList.busy=false;renderCloudList();}
 }

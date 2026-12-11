@@ -31,6 +31,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/live-intelligence-match",
+      "destination": "https://matchintel-live.vercel.app/api/live"
+    },
+    {
       "source": "/api/live-intelligence-fixtures",
       "destination": "https://matchintel-live.vercel.app/api/matches/today?scope=live&limit=20"
     },
