@@ -1,4 +1,4 @@
-const CACHE="matchintel-shell-central-20261211-6";
+const CACHE="matchintel-shell-central-20261211-7";
 const ASSETS=[
   "/",
   "/index.html",
@@ -24,7 +24,7 @@ const ASSETS=[
   "/p31p-xui-week.css?v=31.0.1",
   "/p32f2-product-surface.css?v=32f2fix2",
   "/p32f4-product-surface.css?v=32f4",
-  "/contingency-p23.js?v=30.1.8",
+  "/contingency-p23.js?v=30.1.9",
   "/p32f8-pwa-update.js?v=32f8",
   "/app.js","/central-partida.css","/central-partida.mjs","/central-measurement.mjs","/central-replays.mjs","/central-live-source.mjs",
   "/daily-tickets.js",

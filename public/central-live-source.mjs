@@ -23,15 +23,20 @@ export async function loadLiveDesk(fetcher=fetch){
 
 export function cloudFixtures(data){
  if(data?.mode!=='live'||data.simulated!==false||!Array.isArray(data.matches))throw Error('Agenda real não confirmada');
- const found=new Map();
+ const found=new Map(),upcoming=new Map();
  for(const row of data.matches){
-  if(!['LIVE','HT'].includes(row?.status)||typeof row.id!=='string'||!row.id||typeof row.home_team!=='string'||!row.home_team.trim()||typeof row.away_team!=='string'||!row.away_team.trim())continue;
+  if(!['LIVE','HT','PRE'].includes(row?.status)||typeof row.id!=='string'||!row.id||typeof row.home_team!=='string'||!row.home_team.trim()||typeof row.away_team!=='string'||!row.away_team.trim())continue;
+  if(row.status==='PRE'){
+   const at=typeof row.kickoff==='string'&&/(?:Z|[+-]\d{2}:\d{2})$/i.test(row.kickoff)?Date.parse(row.kickoff):NaN;
+   if(!upcoming.has(row.id))upcoming.set(row.id,{fixtureId:row.id,home:row.home_team,away:row.away_team,competition:typeof row.competition==='string'?row.competition:null,kickoff:Number.isFinite(at)?new Date(at).toISOString():null});
+   continue;
+  }
   if(found.has(row.id))continue;
   const provisional=row.scoreStatus==='PROVISIONAL';
   const date=typeof row.match_date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.match_date)?row.match_date:null;const ids=Object.fromEntries(Object.entries(row.provider_match_ids??{}).filter(([key,id])=>allowedSources.has(key)&&typeof id==='string'&&id.length<=120));
   found.set(row.id,{fixtureId:row.id,query:date?{homeTeam:row.home_team,awayTeam:row.away_team,date,competition:row.competition??null,...(row.kickoff?{kickoff:row.kickoff}:{}),providerMatchIds:ids}:null,match_key:'cloud:'+row.id,home:row.home_team,away:row.away_team,competition:row.competition,phase:row.status==='HT'?'HT':row.clock?.period||'LIVE',minute:count(row.clock?.minute),home_score:count(row.score?.home),away_score:count(row.score?.away),provisional,sourceCount:count(row.sourceCount)});
  }
- return {fixtures:[...found.values()],reported:count(data.liveAvailable)};
+ return {fixtures:[...found.values()],reported:count(data.liveAvailable),upcoming:[...upcoming.values()].filter(row=>!found.has(row.fixtureId)).sort((a,b)=>(a.kickoff?Date.parse(a.kickoff):Infinity)-(b.kickoff?Date.parse(b.kickoff):Infinity) || 0),hasMore:data.hasMore===true};
 }
 export async function fetchCloudFixtures(fetcher=fetch){
  const r=await fetcher('/api/live-intelligence-fixtures',{cache:'no-store',signal:AbortSignal.timeout(18000)});

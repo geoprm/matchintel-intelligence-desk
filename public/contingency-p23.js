@@ -59,16 +59,16 @@
     }
     if (state.mode === 'local') {
       el.className = 'p23-contingency local';
-      el.innerHTML = `<strong>CONTINGÊNCIA LOCAL</strong><span>Nuvem indisponível · lendo Bridge/Gateway deste computador${state.sourceAt ? ` · snapshot ${fmtTime(state.sourceAt)}` : ''}</span>`;
+      el.innerHTML = `<strong>MÓDULOS DESK · MODO LOCAL</strong><span>Lendo Bridge/Gateway deste computador${state.sourceAt ? ` · snapshot ${fmtTime(state.sourceAt)}` : ''}</span>`;
       return;
     }
     if (state.mode === 'cache') {
       el.className = 'p23-contingency cache';
-      el.innerHTML = `<strong>MODO CACHE</strong><span>Sem nuvem/relay · último snapshot confiável${state.cachedAt ? ` · salvo ${fmtTime(state.cachedAt)}` : ''}. Dados antigos não qualificam entrada LIVE.</span>`;
+      el.innerHTML = `<strong>MÓDULOS DESK · MODO CACHE</strong><span>Exibindo a última leitura salva${state.cachedAt ? ` · salvo ${fmtTime(state.cachedAt)}` : ''}. Os jogos na nuvem têm status próprio.</span>`;
       return;
     }
     el.className = 'p23-contingency bad';
-    el.innerHTML = '<strong>SEM FONTE DISPONÍVEL</strong><span>A aplicação continuará tentando recuperar automaticamente.</span>';
+    el.innerHTML = '<strong>MÓDULOS DESK INDISPONÍVEIS</strong><span>Aguardando reconexão. Os jogos na nuvem têm status próprio.</span>';
   }
 
   function setMode(mode, meta={}) {

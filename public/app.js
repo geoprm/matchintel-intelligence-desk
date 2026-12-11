@@ -730,32 +730,41 @@ function positionCloudHome(){
  if(list&&intro)intro.after(list);
 }
 if(document.readyState==='complete')positionCloudHome();else document.addEventListener('DOMContentLoaded',positionCloudHome,{once:true});
-const cloudList={entries:[],seenAt:null,selected:null,error:false,busy:false,reported:null,attemptAt:0};
+const cloudList={entries:[],upcoming:[],hasMore:false,seenAt:null,selected:null,error:false,busy:false,reported:null,attemptAt:0};
 const cloudClock=m=>m.phase==='HT'?'Intervalo':m.minute==null?'Ao vivo':m.minute+'’';
 const cloudScore=m=>m.home_score==null||m.away_score==null?'—':m.home_score+' × '+m.away_score;
 function renderCloudList(){
  for(const host of cloudHosts){
   const keepFocus=host.contains(document.activeElement);
   if(keepFocus&&!cloudList.error&&!cloudList.busy)continue;
+  const entries=cloudList.entries;
   host.innerHTML='<div class="central-cloud-title"><div><h2>Jogos ao vivo</h2><span>Live Intelligence na nuvem · sem Gateway</span></div><button type="button" data-cloud-reload '+(cloudList.busy?'aria-disabled="true"':'')+'>Atualizar</button></div>'+
    '<p class="central-cloud-note" role="status">'+(cloudList.error?(cloudList.entries.length?'Conexão instável. Mostrando a última lista recebida.':'Não foi possível consultar a nuvem. Tente atualizar.'):(cloudList.busy&&!cloudList.entries.length?'Buscando partidas…':cloudList.entries.length?(cloudList.reported??cloudList.entries.length)+' ao vivo no feed · '+cloudList.entries.length+' exibido(s)':cloudList.reported?'O feed informa '+cloudList.reported+' partidas ao vivo, mas nenhuma veio nesta resposta.':'Nenhum jogo ao vivo no feed neste momento.'))+'</p>'+
    (cloudList.seenAt?'<small class="central-cloud-note">Lista consultada às '+cloudList.seenAt.toLocaleTimeString('pt-BR',{timeZone:'America/Bahia',hour:'2-digit',minute:'2-digit'})+' (Bahia). Não é o horário das estatísticas.</small>':'')+
-   '<div class="central-cloud-games">'+cloudList.entries.map((m,i)=>'<button type="button" data-cloud-match="'+i+'"><span><b>'+esc(m.home)+'</b><b>'+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><span class="central-cloud-score"><b>'+esc(cloudScore(m))+'</b><small>'+esc(cloudClock(m))+(m.provisional?' · provisório':'')+'</small></span></button>').join('')+'</div>';
+   '<div class="central-cloud-games">'+entries.map((m,i)=>'<button type="button" data-cloud-match="'+i+'"><span><b>'+esc(m.home)+'</b><b>'+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><span class="central-cloud-score"><b>'+esc(cloudScore(m))+'</b><small>'+esc(cloudClock(m))+(m.provisional?' · provisório':'')+'</small></span></button>').join('')+'</div>'+renderCloudAgenda();
   host.querySelector('[data-cloud-reload]')?.addEventListener('click',()=>{if(!cloudList.busy)refreshCloudList(true);});
-  host.querySelectorAll('[data-cloud-match]').forEach((b,i)=>b.onclick=()=>{cloudList.selected=cloudList.entries[i].match_key;updateCloudDetail(cloudList.entries[i],true);});
+  host.querySelectorAll('[data-cloud-match]').forEach((b,i)=>b.onclick=()=>{const match=cloudList.entries.find(m=>m.match_key===entries[i].match_key)??entries[i];cloudList.selected=match.match_key;updateCloudDetail(match,true);});
  }
+}
+
+function renderCloudAgenda(){
+ if(!cloudList.seenAt)return '';
+ const kickoff=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Bahia',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ const note=cloudList.error?'Última agenda recebida; pode estar desatualizada.':cloudList.hasMore?'Recorte do feed. Outros jogos podem não estar nesta lista.':'Partidas agendadas que a fonte retornou.';
+ return '<section class="central-agenda"><h3>A seguir</h3><small>'+note+'</small>'+(cloudList.upcoming.length?'<ul>'+cloudList.upcoming.map(m=>'<li><span><b>'+esc(m.home)+' × '+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><time'+(m.kickoff?' datetime="'+esc(m.kickoff)+'"':'')+'>'+esc(m.kickoff?kickoff.format(new Date(m.kickoff))+' (Bahia)':'Horário não informado')+'</time></li>').join('')+'</ul>':'<p>Nenhuma partida agendada nesta resposta.</p>')+'</section>';
 }
 
 let cloudDetail=null,detailFetch=null,detailRetryAfter=0;
 function cloudDetailMarkup(m){
  const x=cloudDetail?.key===m.match_key?cloudDetail:null;
  const mm={...m,stats:{_matchintel:{measurement:x?.measurement}},statConflicts:x?.statConflicts,statsReason:x?.reason};
- const label=(m.competition?m.competition+' · ':'')+(m.provisional?'Placar provisório':'Live Intelligence na nuvem');
+ const label=[m.competition,m.provisional?'Placar provisório':'Live Intelligence na nuvem',x?.listStatus].filter(Boolean).join(' · ');
  return renderCentral(mm,{minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x});
 }
 function updateCloudDetail(m,initial=false){
- if(initial){detailFetch?.abort();cloudDetail={key:m.match_key};}
+ if(initial){detailFetch?.abort();cloudDetail={key:m.match_key,match:m};}
  if(cloudList.selected!==m.match_key)return;
+ if(cloudDetail?.key===m.match_key)cloudDetail.match=m;
  const panel=$("#matchDetail");
  const active=panel.contains(document.activeElement)?document.activeElement?.id:null;
  panel.innerHTML=cloudDetailMarkup(m);
@@ -791,10 +800,15 @@ async function refreshCloudList(manual=false){
  cloudList.attemptAt=Date.now();cloudList.busy=true;renderCloudList();
  try{
   const result=await fetchCloudFixtures();
-  cloudList.entries=result.fixtures;cloudList.reported=result.reported;cloudList.seenAt=new Date();cloudList.error=false;
-  const selected=cloudList.entries.find(m=>m.match_key===cloudList.selected);
-  if(selected&&!$("#matchModal").classList.contains("hidden")&&!$("#matchDetail").contains(document.activeElement))updateCloudDetail(selected);
+  cloudList.entries=result.fixtures;cloudList.upcoming=result.upcoming;cloudList.hasMore=result.hasMore;cloudList.reported=result.reported;cloudList.seenAt=new Date();cloudList.error=false;
  }catch{cloudList.error=true;}
- finally{cloudList.busy=false;renderCloudList();}
+ finally{
+  cloudList.busy=false;renderCloudList();
+  if(cloudList.selected&&!$("#matchModal").classList.contains("hidden")&&cloudDetail?.match){
+   const selected=cloudList.entries.find(m=>m.match_key===cloudList.selected);
+   cloudDetail.listStatus=cloudList.error?'Lista sem nova resposta':selected?null:'Partida ausente da última lista';
+   updateCloudDetail(selected??cloudDetail.match);
+  }
+ }
 }
 if(cloudHosts.length&&!Object.hasOwn(centralCases,replayKey)){refreshCloudList();setInterval(refreshCloudList,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCloudList();});}

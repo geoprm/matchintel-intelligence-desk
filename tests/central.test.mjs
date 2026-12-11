@@ -22,7 +22,7 @@ const feed={mode:'live',simulated:false,liveAvailable:2,matches:[
  {id:'d',home_team:'G',away_team:'H',status:'SCHEDULED'},
 ]};
 test('cloud listing opens independently of local gateway and preserves measured 0',async()=>{const r=await fetchCloudFixtures(async path=>{assert.equal(path,'/api/live-intelligence-fixtures');return new Response(JSON.stringify(feed));});assert.equal(r.reported,2);assert.equal(r.fixtures.length,2);assert.equal(r.fixtures[0].home_score,0);assert.equal(r.fixtures[0].minute,0);assert.equal(r.fixtures[0].provisional,true);assert.equal(r.fixtures[1].phase,'HT');assert.equal(r.fixtures[1].home_score,null);assert.equal(measurement(r.fixtures[0],t).state,'missing');});
-test('cloud listing differentiates genuine empty, a fetch error and simulation',async()=>{assert.deepEqual(cloudFixtures({...feed,liveAvailable:0,matches:[]}),{fixtures:[],reported:0});assert.throws(()=>cloudFixtures({...feed,simulated:true}));await assert.rejects(fetchCloudFixtures(async()=>new Response('',{status:503})));});
+test('cloud listing differentiates genuine empty, a fetch error and simulation',async()=>{assert.deepEqual(cloudFixtures({...feed,liveAvailable:0,matches:[]}),{fixtures:[],reported:0,upcoming:[],hasMore:false});assert.throws(()=>cloudFixtures({...feed,simulated:true}));await assert.rejects(fetchCloudFixtures(async()=>new Response('',{status:503})));});
 
 import {readCloudMeasurement,fetchFixtureMeasurement} from '../public/central-live-source.mjs';
 const fixture={fixtureId:'abc',query:{providerMatchIds:{'365scores':'5',espn:'8'}}};
@@ -45,4 +45,27 @@ test('descriptive ratio abstains when numerator and denominator come from differ
  assert.equal(onTargetRate(v,{shots:a,sot:{...a,source:'espn'}}).value,null);
  assert.equal(onTargetRate(v,{shots:a,sot:{...a,observedAt:new Date(t+1000).toISOString()}}).value,null);
  assert.equal(onTargetRate(v,{shots:a,sot:a}).value,400/9);
+});
+
+test('agenda uses actual PRE rows, dates with zones, and does not turn them into live games',()=>{
+ const pre={id:'p',status:'PRE',home_team:'A',away_team:'B',kickoff:'2026-12-11T16:30:00-03:00',score:{home:0,away:0}};
+ const rows=cloudFixtures({...feed,hasMore:true,matches:[...feed.matches,pre,{...pre,id:'q',kickoff:'2026-12-11T19:30:00'},{...pre,id:'a'},pre]});
+ assert.deepEqual(rows.fixtures.map(x=>x.fixtureId),['a','b']);
+ assert.deepEqual(rows.upcoming.map(x=>[x.fixtureId,x.kickoff]),[['p','2026-12-11T19:30:00.000Z'],['q',null]]);
+ assert.equal(rows.hasMore,true);
+ assert.ok(!('home_score' in rows.upcoming[0]));
+});
+
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+test('Desk cache and local alerts do not claim that the Live cloud is down',()=>{
+ const script=readFileSync(new URL('../public/contingency-p23.js',import.meta.url),'utf8');
+ for(const mode of ['cache','local','none','cloud']){
+  const hooks={},el={};
+  const window={fetch:()=>{},addEventListener:(k,fn)=>{if(k==='DOMContentLoaded'&&!hooks[k])hooks[k]=fn;},MATCHINTEL_CONTINGENCY:{mode}};
+  runInNewContext(script,{window,document:{querySelector:()=>el,addEventListener(){},hidden:true},sessionStorage:{getItem:()=> 'test'},setInterval(){}});
+  hooks.DOMContentLoaded();
+  if(mode==='cloud')assert.match(el.className,/hidden/);
+  else {assert.match(el.innerHTML,/MÓDULOS DESK/);assert.doesNotMatch(el.innerHTML,/sem nuvem|nuvem indisponível/i);}
+ }
 });
