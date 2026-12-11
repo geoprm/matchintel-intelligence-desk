@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {renderSport,sportEnabled,sportTabKey} from '../public/sport-science.mjs';
+import {cases} from '../public/central-replays.mjs';
+const t=Date.parse('2026-12-11T18:00:00Z'), at=new Date(t).toISOString(), before=new Date(t-8000).toISOString();
+const match={home:'Casa <script>',away:'Fora',competition:'Liga',stats:{_matchintel:{measurement:{schema:1,source:'Múltiplas fontes',kind:'provider_snapshot',observedAt:at,fieldMeta:{corners:{source:'espn',sourceFixture:'A',observedAt:at,minute:35},xg:{source:'fotmob',sourceFixture:'B',observedAt:before,minute:35}},fields:{corners:[0,2],xg:[0,null]}}}}};
+const render=(tab,m=match,props={})=>renderSport(m,{tab,score:'0 × 0',minute:'36’',now:t,listAt:new Date(t+1000).toISOString(),provisional:true,...props});
+test('Sport Science is opt-in and the classic fallback ignores the flag value',()=>{
+ assert.equal(sportEnabled('?sport=2'),true);
+ for(const search of ['','?sport=classic','?central=com-cobertura','?sport=true'])assert.equal(sportEnabled(search),false);
+});
+test('all five navigation tabs keep one selected panel and the same score/time',()=>{
+ for(const tab of ['overview','stats','pitch','scenarios','evidence']){
+  const s=render(tab);
+  assert.equal((s.match(/aria-selected="true"/g)||[]).length,1);
+  assert.match(s,new RegExp('id="ss-panel-'+tab+'" aria-labelledby="ss-tab-'+tab+'" tabindex="0"'));
+  assert.match(s,/0 × 0/);assert.match(s,/36’/);assert.doesNotMatch(s,/<script>/);
+ }
+ assert.equal(sportTabKey('evidence','ArrowRight'),'overview');
+ assert.equal(sportTabKey('overview','ArrowLeft'),'evidence');
+ assert.equal(sportTabKey('pitch','End'),'evidence');
+});
+test('comparison bars require a pair; zero is visible and blank inputs do not draw a bar',()=>{
+ const s=render('stats');
+ assert.equal((s.match(/class="ss-measure"/g)||[]).length,1);
+ assert.match(s,/<b>0<\/b><span>Escanteios/);
+ assert.match(s,/<b>0<\/b><span>xG<\/span><b>—<\/b>/);
+ assert.doesNotMatch(s,/NaN/);
+});
+test('evidence preserves per-field origin and timestamps separately from the score',()=>{
+ const s=render('evidence');
+ assert.match(s,/Escanteios.*espn · jogo A · .*15:00:00/);
+ assert.match(s,/xG.*fotmob · jogo B · .*14:59:52/);
+ assert.match(s,/15:00:01.*não da medição estatística/);
+ assert.match(s,/não significam consenso/);
+});
+test('stale and conflicting fields cannot appear as current data in the redesigned view',()=>{
+ const stale=render('stats',match,{now:t+181000});
+ assert.match(stale,/Estatísticas atrasadas/);assert.doesNotMatch(stale,/class="ss-measure"/);
+ const s=render('evidence',{...match,statConflicts:{corners:'Fontes divergiram.'}});
+ assert.match(s,/Escanteios<\/th><td>— × —<\/td><td>Fontes divergiram/);
+});
+test('field and scenario do not invent coordinates or probabilities',()=>{
+ assert.match(render('pitch'),/Mapa indisponível/);
+ const s=render('scenarios');assert.match(s,/Sem estimativa validada/);assert.match(s,/30’–45’ e 70’–90’/);
+ assert.match(s,/intervalo em 0–0/);assert.doesNotMatch(s,/\d+%/);
+});
+test('saved cases keep explicit replay status and a lack of coverage is not zero',()=>{
+ const m=cases['sem-cobertura'];const s=render('evidence',m,{replay:m});
+ assert.match(s,/REPLAY · NÃO AO VIVO/);assert.match(s,/A API respondeu sem linhas de estatísticas/);
+ assert.doesNotMatch(s,/class="ss-measure"/);
+});
+test('PWA precaches visual modules and never intercepts cloud data routes',()=>{
+ const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
+ assert.match(sw,/"\/sport-science\.mjs"/);assert.match(sw,/m\?js/);assert.match(sw,/u\.pathname\.startsWith\("\/api\/"\)/);
+});

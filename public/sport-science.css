@@ -1,0 +1,62 @@
+:root.sport-science{--ss-canvas:#0b1115;--ss-card:#162127;--ss-raise:#10191e;--ss-line:#2a3a42;--ss-text:#f1f6f5;--ss-muted:#91a5ae;--ss-home:#45e6a3;--ss-away:#70a8ff;--ss-warn:#eab86a}
+.sport-science .central-cloud,.sport-science #matchModal .sheet{background:var(--ss-canvas);color:var(--ss-text);border-color:var(--ss-line)}
+.sport-science #matchModal .sheet{width:min(1060px,100%);padding-top:0;overscroll-behavior:contain;scroll-padding-top:225px}
+.sport-science #matchModal .sheet-head{margin-bottom:0;min-height:50px;background:var(--ss-canvas);z-index:4}
+.sport-science #matchModal .sheet-head h3{font:650 14px Inter,Lato,system-ui,sans-serif;color:var(--ss-text)}
+.ss-central{font:400 14px/1.48 Inter,Lato,system-ui,sans-serif;color:var(--ss-text);font-variant-numeric:tabular-nums}
+.ss-central *{box-sizing:border-box}
+.ss-top{position:sticky;top:50px;z-index:3;background:var(--ss-canvas);padding-bottom:6px}
+.ss-board,.ss-card,.ss-state{border:1px solid var(--ss-line);border-radius:14px;background:var(--ss-card);padding:16px}
+.ss-board{background:var(--ss-raise);text-align:center}
+.ss-board-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;text-align:left;color:var(--ss-muted);font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.ss-board-meta span{color:var(--ss-warn);text-align:right}
+.ss-scoreline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin-top:5px}
+.ss-scoreline strong{font-size:clamp(24px,8vw,46px);line-height:1.14;white-space:nowrap}
+.ss-scoreline span{font-weight:700;overflow-wrap:anywhere}
+.ss-scoreline span:first-child{color:var(--ss-home)}.ss-scoreline span:last-child{color:var(--ss-away)}
+.ss-clock,.ss-stamp{margin:3px 0 0;font-size:12px}.ss-clock{color:var(--ss-home);font-weight:700}
+.ss-stamp{color:var(--ss-muted)}.ss-stamp b{color:var(--ss-text)}
+.ss-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px}
+.ss-tabs button,.ss-control,.ss-entry{min-height:44px;border:1px solid var(--ss-line);border-radius:10px;background:var(--ss-raise);color:var(--ss-text);padding:5px 7px;font:650 13px Inter,Lato,system-ui,sans-serif;cursor:pointer}
+.ss-tabs button[aria-selected=true],.ss-control[aria-pressed=true]{background:var(--ss-home);color:var(--ss-canvas);border-color:var(--ss-home)}
+.ss-tabs button:focus-visible,.ss-control:focus-visible,.ss-entry:focus-visible,.ss-body:focus-visible{outline:2px solid var(--ss-away,#70a8ff);outline-offset:2px}
+.ss-central [hidden]{display:none!important}
+.ss-body{min-width:0;padding-top:5px}
+.ss-card{margin-bottom:10px;min-width:0}
+.ss-card h3{margin:0 0 7px;font-size:18px;color:var(--ss-text);letter-spacing:-.015em}
+.ss-card p,.ss-card small,.ss-tools p{color:var(--ss-muted);margin:0 0 8px}
+.ss-tools{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 8px}
+.ss-tools .ss-control[aria-disabled=true]{opacity:.7}
+.ss-overview{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px;align-items:start}
+.ss-metric{border-bottom:1px solid var(--ss-line);padding:7px 0 10px}.ss-metric:last-child{margin-bottom:8px}
+.ss-metric-label{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;text-align:center}
+.ss-metric-label b:first-child{color:var(--ss-home);text-align:left}.ss-metric-label b:last-child{color:var(--ss-away);text-align:right}
+.ss-metric small{display:block;text-align:center;margin:2px 0 0}
+.ss-measure{display:flex;height:5px;background:var(--ss-raise);border-radius:5px;overflow:hidden;margin-top:5px}
+.ss-measure i:first-child{background:var(--ss-home)}.ss-measure i:last-child{background:var(--ss-away)}
+.ss-state,.ss-scenarios article{background:var(--ss-raise);margin:8px 0 10px}
+.ss-state strong{color:var(--ss-warn)}.ss-scenarios article{border:1px solid var(--ss-line);border-radius:10px;padding:10px}
+.ss-scenarios article div{display:flex;justify-content:space-between;gap:6px}.ss-scenarios article p{margin:3px 0 0}
+.ss-evidence{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.ss-evidence caption{text-align:left;font-weight:700;margin-bottom:6px}
+.ss-evidence th,.ss-evidence td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--ss-line);overflow-wrap:anywhere;vertical-align:top}
+.ss-evidence thead th:nth-child(1){width:28%}.ss-evidence thead th:nth-child(2){width:22%}
+.ss-evidence td:last-child{color:var(--ss-muted)}.ss-evidence td small{display:block}
+.ss-entry{display:inline-flex;align-items:center;text-decoration:none;color:#f1f6f5;background:#162127;border-color:#2a3a42}
+.sport-science .central-cloud-title h2{color:var(--ss-text);font-size:clamp(17px,4.5vw,24px);letter-spacing:-.02em}
+.sport-science .central-cloud-note,.sport-science .central-cloud-title span,.sport-science .central-cloud-games small{color:var(--ss-muted)}
+.sport-science .central-cloud-games button,.sport-science .central-agenda li{background:var(--ss-card);border-color:var(--ss-line)}
+.sport-science .central-cloud-games .central-cloud-score b{color:var(--ss-home)}
+.ss-radar-controls{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.ss-radar-controls .ss-control{flex:1;min-width:80px}
+.ss-operational>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;padding:7px 10px;border:1px solid var(--ss-line);border-radius:10px}
+@media(max-width:767px){.ss-overview{grid-template-columns:1fr;gap:0}.ss-board,.ss-card{padding:10px}.ss-board-meta{font-size:10px}.ss-tabs button{font-size:clamp(10px,2.9vw,13px);padding:4px 1px}.ss-scoreline{gap:6px}.sport-science .central-cloud-games{grid-template-columns:1fr}}
+@media(max-height:460px){.ss-top{position:static}.sport-science #matchModal .sheet{scroll-padding-top:55px}}
+@media(prefers-reduced-motion:reduce){.sport-science .ss-central *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+.sport-science #home.mi-home:not(.mi-show-operations)>.ss-operational{display:block!important}
+.sport-science .ss-operational>summary:focus-visible{outline:2px solid var(--ss-away)}
+#miToday .ss-entry{margin-top:8px}
+.ss-cadence{color:var(--ss-muted)}
+.sport-science [data-ss-live]{margin-top:8px}
+.sport-science #miToday [data-mi-high-value]{display:none}
+.sport-science #miToday .mi-eyebrow{color:var(--ss-home)}

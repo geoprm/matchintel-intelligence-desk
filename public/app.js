@@ -1,5 +1,6 @@
 import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
+import {renderSport,sportEnabled,bindSportTabs} from "./sport-science.mjs";
 import {cases as centralCases} from "./central-replays.mjs";
 
 const SUPABASE_URL = "https://tkzfkkqcgmzqjfcokrws.supabase.co";
@@ -11,6 +12,8 @@ const state = { matches:[], signals:[], events:[], status:null, lifecycleSummary
 
 const $ = (s)=>document.querySelector(s);
 const $$=(s)=>[...document.querySelectorAll(s)];
+const sport=sportEnabled(location.search);
+document.documentElement.classList.toggle("sport-science",sport);
 const esc=(s)=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 /* P11_0_5_3_SETTLED_EMPTY */
 const empty=(title,body)=>`<div class="empty settled-empty"><h3>${esc(title)}</h3><p>${esc(body)}</p></div>`;
@@ -691,12 +694,17 @@ function showCentral(){
  const m=$("#matchModal");if(!m.classList.contains("hidden"))return;
  centralOpener=document.activeElement;m.classList.remove("hidden");m.querySelector("button").focus();
 }
-function closeCentral(){$("#matchModal").classList.add("hidden");centralKey=null;cloudList.selected=null;detailFetch?.abort();if(centralOpener?.isConnected)centralOpener.focus();}
+function closeCentral(){
+ const cloudKey=cloudList.selected;
+ $("#matchModal").classList.add("hidden");centralKey=null;cloudList.selected=null;detailFetch?.abort();
+ const fallback=cloudKey?$$('.screen.active [data-cloud-match]').find(b=>b.dataset.cloudKey===cloudKey):null;
+ (centralOpener?.isConnected?centralOpener:fallback??$('.screen.active [data-cloud-reload]'))?.focus();
+}
 document.addEventListener("keydown",e=>{
  const m=$("#matchModal");if(m.classList.contains("hidden"))return;
  if(e.key==="Escape"){e.preventDefault();closeCentral();}
  if(e.key==="Tab"){
- const buttons=[...m.querySelectorAll('button:not([disabled]),a[href],summary')];
+ const buttons=[...m.querySelectorAll('button:not([disabled]),a[href],summary,[role="tabpanel"][tabindex="0"]')].filter(x=>x.tabIndex>=0&&!x.closest('[hidden]'));
  if(buttons.length===1||(e.shiftKey&&document.activeElement===buttons[0])||(!e.shiftKey&&document.activeElement===buttons.at(-1))){e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0])?.focus();}
  }
 });
@@ -704,7 +712,13 @@ setInterval(()=>{if(centralKey&&!$("#matchModal").classList.contains("hidden")&&
 const replayKey=new URL(location.href).searchParams.get("central");
 if(Object.hasOwn(centralCases,replayKey)){
  const replay=centralCases[replayKey];
- $("#matchDetail").innerHTML=renderCentral(replay,{minute:replay.minute+"’",status:replay.competition,score:"—",replay});showCentral();
+ const panel=$("#matchDetail");
+ function renderReplay(tab,focus=false){
+  const opts={minute:replay.minute+"’",status:replay.competition,score:"—",replay,tab};
+  panel.innerHTML=sport?renderSport(replay,opts):renderCentral(replay,opts);
+  if(sport){bindSportTabs(panel,renderReplay);if(focus)panel.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});}
+ }
+ renderReplay('overview');showCentral();
 }
 
 const liveDeskBtn=document.querySelector("#central-live-load");
@@ -728,10 +742,23 @@ const cloudHosts=[...document.querySelectorAll('[data-central-cloud]')];
 function positionCloudHome(){
  const list=document.querySelector('#home [data-central-cloud]'),intro=document.querySelector('#miToday .mi-intro');
  if(list&&intro)intro.after(list);
+ if(intro&&!intro.querySelector('.ss-entry')){
+  const link=document.createElement('a'),url=new URL(location.href);url.searchParams.set('sport',sport?'classic':'2');
+  link.className='ss-entry';link.href=url.href;link.textContent=sport?'Voltar ao visual clássico':'Experimentar Sport Science';intro.querySelector('div')?.append(link);
+ }
+ if(sport&&intro){const eyebrow=intro.querySelector('.mi-eyebrow');if(eyebrow)eyebrow.textContent='MATCHINTEL / SPORT SCIENCE';}
+ const hv=$('#miHighValue');
+ if(sport&&hv&&!hv.closest('details')){
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  details.className='ss-operational';summary.textContent='Abrir simulação legada';
+  hv.before(details);details.append(summary,hv);
+  intro?.parentElement?.addEventListener('click',event=>{if(event.target.closest('[data-mi-high-value]'))details.open=true;},true);
+ }
 }
 if(document.readyState==='complete')positionCloudHome();else document.addEventListener('DOMContentLoaded',positionCloudHome,{once:true});
 const cloudList={entries:[],upcoming:[],hasMore:false,seenAt:null,selected:null,error:false,busy:false,reported:null,attemptAt:0};
 let agendaPage={date:null,entries:[],next:null,busy:false,error:false,loaded:false};
+let sportRadarFilter='all';
 const cloudClock=m=>m.phase==='HT'?'Intervalo':m.minute==null?'Ao vivo':m.minute+'’';
 const cloudScore=m=>m.home_score==null||m.away_score==null?'—':m.home_score+' × '+m.away_score;
 function renderCloudList(){
@@ -741,11 +768,19 @@ function renderCloudList(){
   const focusedFixture=keepFocus?focus.dataset.cloudKey:null;
   const wasReload=keepFocus&&focus.hasAttribute('data-cloud-reload');
   const wasAgenda=keepFocus&&focus.hasAttribute('data-cloud-agenda');
-  const entries=cloudList.entries;
-  host.innerHTML='<div class="central-cloud-title"><div><h2>Jogos ao vivo</h2><span>Live Intelligence na nuvem · sem Gateway</span></div><button type="button" data-cloud-reload '+(cloudList.busy?'aria-disabled="true"':'')+'>Atualizar</button></div>'+
-   '<p class="central-cloud-note" role="status">'+(cloudList.error?(cloudList.entries.length?'Conexão instável. Mostrando a última lista recebida.':'Não foi possível consultar a nuvem. Tente atualizar.'):(cloudList.busy&&!cloudList.entries.length?'Buscando partidas…':cloudList.entries.length?(cloudList.reported??cloudList.entries.length)+' ao vivo no feed · '+cloudList.entries.length+' exibido(s)':cloudList.reported?'O feed informa '+cloudList.reported+' partidas ao vivo, mas nenhuma veio nesta resposta.':'Nenhum jogo ao vivo no feed neste momento.'))+'</p>'+
+  const home=Boolean(host.closest('#home')), filter=sport&&!home?sportRadarFilter:'all';
+  const activeFilter=keepFocus?focus.dataset.ssRadar:null;
+  const entries=filter==='agenda'?[]:sport&&home?cloudList.entries.slice(0,6):cloudList.entries;
+  const filters=sport&&!home?'<div class="ss-radar-controls" aria-label="Filtrar partidas">'+[['all','Todas'],['live','Ao vivo'],['agenda','Agenda']].map(([key,label])=>'<button type="button" class="ss-control" data-ss-radar="'+key+'" aria-pressed="'+(filter===key)+'">'+label+'</button>').join('')+'</div>':'';
+  host.innerHTML='<div class="central-cloud-title"><div><h2>'+(sport?(home?'Jogos em destaque':'Radar de partidas'):'Jogos ao vivo')+'</h2><span>Live Intelligence na nuvem · sem Gateway</span></div><button type="button" data-cloud-reload '+(cloudList.busy?'aria-disabled="true"':'')+'>Atualizar</button></div>'+filters+
+   '<p class="central-cloud-note" role="status">'+(cloudList.error?(cloudList.entries.length?'Conexão instável. Mostrando a última lista recebida.':'Não foi possível consultar a nuvem. Tente atualizar.'):(cloudList.busy&&!cloudList.entries.length?'Buscando partidas…':cloudList.entries.length?(cloudList.reported??cloudList.entries.length)+' ao vivo no feed'+(filter==='agenda'?' · mostrando agenda':' · '+entries.length+' exibido(s)'):cloudList.reported?'O feed informa '+cloudList.reported+' partidas ao vivo, mas nenhuma veio nesta resposta.':'Nenhum jogo ao vivo no feed neste momento.'))+'</p>'+
    (cloudList.seenAt?'<small class="central-cloud-note">Lista consultada às '+cloudList.seenAt.toLocaleTimeString('pt-BR',{timeZone:'America/Bahia',hour:'2-digit',minute:'2-digit'})+' (Bahia). Não é o horário das estatísticas.</small>':'')+
-   '<div class="central-cloud-games">'+entries.map((m,i)=>'<button type="button" data-cloud-match="'+i+'" data-cloud-key="'+esc(m.match_key)+'"><span><b>'+esc(m.home)+'</b><b>'+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><span class="central-cloud-score"><b>'+esc(cloudScore(m))+'</b><small>'+esc(cloudClock(m))+(m.provisional?' · provisório':'')+'</small></span></button>').join('')+'</div>'+renderCloudAgenda();
+   (sport&&cloudList.error?'<div class="ss-state" role="status"><strong>'+(cloudList.seenAt?'Última lista recebida; pode estar antiga.':'Sem feed atualizado.')+'</strong><p>Placar e estatísticas antigas não são dados ao vivo. O histórico continua separado.</p><button type="button" class="ss-control" data-ss-history>Ver histórico</button></div>':'')+
+   '<div class="central-cloud-games">'+entries.map((m,i)=>'<button type="button" data-cloud-match="'+i+'" data-cloud-key="'+esc(m.match_key)+'"><span><b>'+esc(m.home)+'</b><b>'+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><span class="central-cloud-score"><b>'+esc(cloudScore(m))+'</b><small>'+esc(cloudClock(m))+(m.provisional?' · provisório':'')+'</small></span></button>').join('')+'</div>'+(sport&&home&&cloudList.entries.length>6?'<button type="button" class="ss-control" data-ss-live>Abrir radar completo</button>':'')+(filter==='live'?'':renderCloudAgenda());
+  host.querySelectorAll('[data-ss-radar]').forEach(button=>button.onclick=()=>{sportRadarFilter=button.dataset.ssRadar;renderCloudList();});
+  host.querySelector('[data-ss-live]')?.addEventListener('click',()=>nav("live"));
+  host.querySelector('[data-ss-history]')?.addEventListener('click',()=>nav("history"));
+  if(activeFilter)Array.from(host.querySelectorAll('[data-ss-radar]')).find(button=>button.dataset.ssRadar===activeFilter)?.focus({preventScroll:true});
   host.querySelector('[data-cloud-reload]')?.addEventListener('click',()=>{if(!cloudList.busy)refreshCloudList(true);});
   host.querySelector('[data-cloud-agenda]')?.addEventListener('click',loadMoreAgenda);
   if(wasReload)host.querySelector('[data-cloud-reload]')?.focus({preventScroll:true});
@@ -786,18 +821,23 @@ function cloudDetailMarkup(m){
  const x=cloudDetail?.key===m.match_key?cloudDetail:null;
  const mm={...m,stats:{_matchintel:{measurement:x?.measurement}},statConflicts:x?.statConflicts,statsReason:x?.reason};
  const label=[m.competition,m.provisional?'Placar provisório':'Live Intelligence na nuvem',x?.listStatus].filter(Boolean).join(' · ');
- return renderCentral(mm,{minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x?{...x,autoMode:navigator.connection?.saveData?'manual':x.listStatus?'paused':'auto'}:null});
+ const opts={minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x?{...x,autoMode:navigator.connection?.saveData?'manual':x.listStatus?'paused':'auto'}:null,tab:x?.tab,provisional:m.provisional,listAt:cloudList.seenAt?.toISOString(),listStatus:x?.listStatus};
+ return sport?renderSport(mm,opts):renderCentral(mm,opts);
 }
 function updateCloudDetail(m,initial=false){
- if(initial){detailFetch?.abort();cloudDetail={key:m.match_key,match:m};}
+ if(initial){detailFetch?.abort();cloudDetail={key:m.match_key,match:m,tab:'overview'};}
  if(cloudList.selected!==m.match_key)return;
  if(cloudDetail?.key===m.match_key)cloudDetail.match=m;
  const panel=$("#matchDetail");
  const active=panel.contains(document.activeElement)?document.activeElement?.id:null;
  panel.innerHTML=cloudDetailMarkup(m);
  panel.querySelector('#central-refresh-stats')?.addEventListener('click',()=>readCloudDetails(m));
- if(active==='central-refresh-stats')panel.querySelector('#central-refresh-stats')?.focus({preventScroll:true});
- if(initial){showCentral();readCloudDetails(m);}
+ if(sport)bindSportTabs(panel,tab=>{
+  cloudDetail.tab=tab;updateCloudDetail(m);
+  panel.closest('.sheet').scrollTop=0;panel.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
+ });
+ if(active)Array.from(panel.querySelectorAll('[id]')).find(node=>node.id===active&&node.tabIndex>=0&&!node.closest('[hidden]'))?.focus({preventScroll:true});
+ if(initial){showCentral();panel.closest('.sheet').scrollTop=0;readCloudDetails(m);}
 }
 async function readCloudDetails(m,manual=true){
  if(cloudDetail?.key!==m.match_key||cloudDetail.busy||cloudList.selected!==m.match_key)return;

@@ -1,0 +1,87 @@
+import {fields,measurement,onTargetRate} from './central-measurement.mjs';
+
+export const SPORT_TABS={overview:'Visão geral',stats:'Estatísticas',pitch:'Campo',scenarios:'Cenários',evidence:'Evidências'};
+export const sportEnabled=search=>new URLSearchParams(search).get('sport')==='2';
+const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
+const local=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Bahia',dateStyle:'short',timeStyle:'medium'});
+const time=value=>value&&Number.isFinite(Date.parse(value))?local.format(new Date(value)):'Horário não informado';
+const num=(value,id)=>typeof value==='number'?fmt.format(value)+(id==='possession'?'%':''):'—';
+const tabId=id=>'ss-tab-'+id;
+export function sportTabKey(current,key){
+ const order=Object.keys(SPORT_TABS),i=Math.max(0,order.indexOf(current));
+ if(key==='Home')return order[0];
+ if(key==='End')return order.at(-1);
+ if(key==='ArrowRight')return order[(i+1)%order.length];
+ if(key==='ArrowLeft')return order[(i+order.length-1)%order.length];
+ return null;
+}
+function view(match,options){
+ const measured=measurement(match,options.now),replay=options.replay;
+ const raw=replay?replay.evidence?.values??{}:measured.state==='fresh'?measured.values:{};
+ return {measured,replay,raw,conflicts:match.statConflicts??{},coverage:Object.keys(raw).length};
+}
+function why(x,id){
+ if(x.conflicts[id])return x.conflicts[id];
+ if(x.replay&&!x.coverage)return x.replay.evidence.reason;
+ if(x.measured.state==='stale'||x.measured.expired?.[id])return 'Medição fora da janela de validade.';
+ return 'Não informado pela fonte.';
+}
+function metric(x,id,bars=true){
+ const pair=x.raw[id],home=pair?.[0],away=pair?.[1],both=Number.isFinite(home)&&Number.isFinite(away),total=both?home+away:0;
+ return '<div class="ss-metric"><div class="ss-metric-label"><b>'+e(num(home,id))+'</b><span>'+e(fields[id])+'</span><b>'+e(num(away,id))+'</b></div>'+
+ (bars&&both&&total>0?'<div class="ss-measure" aria-hidden="true"><i style="width:'+100*home/total+'%"></i><i style="width:'+100*away/total+'%"></i></div>':'')+
+ (!pair?'<small>'+e(why(x,id))+'</small>':!both?'<small>Um dos lados não foi informado.</small>':'')+'</div>';
+}
+function card(title,body,cls=''){
+ return '<section class="ss-card '+cls+'"><h3>'+e(title)+'</h3>'+body+'</section>';
+}
+function openTab(tab,label){return '<button type="button" class="ss-control" data-ss-open="'+tab+'">'+e(label)+'</button>';}
+function evidence(x,opts){
+ const lines=Object.keys(fields).map(id=>{
+  const pair=x.raw[id], m=x.measured.fieldMeta?.[id];
+  let source=m?m.source+(m.sourceFixture?' · jogo '+m.sourceFixture:'')+' · '+time(m.observedAt)+(m.minute!=null?' · '+m.minute+'’':''):(x.replay&&pair)?x.replay.evidence.source+' · '+x.replay.when:pair&&x.measured.source?x.measured.source+' · '+time(x.measured.observedAt):null;
+  const absentReason=!pair&&source?'<small>'+e(why(x,id))+'</small>':'';
+  const sourceTime=m?.providerUpdatedAt?'<small>Horário informado pelo provedor: '+e(time(m.providerUpdatedAt))+'</small>':'';
+  return '<tr><th scope="row">'+e(fields[id])+'</th><td>'+e(num(pair?.[0],id))+' × '+e(num(pair?.[1],id))+'</td><td>'+e(source||why(x,id))+sourceTime+absentReason+'</td></tr>';
+ }).join('');
+ return card('Origem de cada informação','<p>Uma fonte válida pode preencher um campo. Duas fontes diferentes em campos distintos não significam consenso.</p><p>'+e(opts.listAt?'Lista consultada em '+time(opts.listAt)+'. Esse é o horário da consulta do placar, não da medição estatística.':'O horário individual do placar não foi informado.')+'</p>'+
+ '<table class="ss-evidence"><caption>Métricas e origem da observação</caption><thead><tr><th>Campo</th><th>Casa × Fora</th><th>Fonte, horário ou motivo</th></tr></thead><tbody>'+lines+'</tbody></table>');
+}
+const scenarios=[
+ ['Escanteios no fim do tempo','Janelas do motor: 30’–45’ e 70’–90’. Leituras de interesse aos 35’ e aos 85’: ao menos 1 ou 2 escanteios até o apito do tempo.'],
+ ['Gols tardios','Do minuto 35 até o fim do 1º tempo e do minuto 85 até o fim da partida, considerando os acréscimos.'],
+ ['2º tempo após intervalo em 0–0','A partir de 42’, acompanhar a condição. Se o intervalo confirmar 0–0, a pergunta é se haverá pelo menos 2 gols no 2º tempo.'],
+ ['Próximos 5, 10 ou 15 min','Cada horizonte exige uma estimativa própria; a pressão observada, sozinha, não é probabilidade.']
+];
+export function renderSport(match,opts={}){
+ const selected=Object.hasOwn(SPORT_TABS,opts.tab)?opts.tab:'overview',x=view(match,opts),m=x.measured, xReplay=x.replay;
+ const status=xReplay?'REPLAY · NÃO AO VIVO':opts.listStatus?'LISTA SEM ATUALIZAÇÃO':opts.provisional?'PLACAR PROVISÓRIO':'PLACAR DA FONTE';
+ const label=xReplay?(x.coverage?'Registro histórico':'Sem cobertura no replay'):m.state==='stale'?'Estatísticas atrasadas':x.coverage?(m.sourceCount===1?'Observação de uma fonte':'Origens por campo'):'Sem cobertura verificada';
+ const stamp=xReplay?xReplay.when:m.observedAt?time(m.observedAt)+' (Bahia)':null;
+ const busy=opts.detailState?.busy;
+ const note=busy?'Consultando estatísticas…':match.statsReason||(!x.coverage?(xReplay?.evidence?.reason||'Nenhuma estatística válida recebida para esta partida.'):null);
+ const mode=opts.detailState?.autoMode;
+ const cadence=opts.detailState?'<small class="ss-cadence">'+e(mode==='manual'?'Atualização manual: economia de dados.':mode==='paused'||match.phase==='HT'?'Atualização automática pausada.':'Atualização automática com a partida aberta.')+'</small>':'';
+ const manual=opts.detailState?'<button id="central-refresh-stats" type="button" class="ss-control" aria-disabled="'+Boolean(busy)+'">Atualizar estatísticas</button>':'';
+ const rate=onTargetRate(x.raw,m.fieldMeta);
+ let body;
+ if(selected==='stats')body=card('Comparação do jogo','<p>Totais do jogo disponíveis na fonte. Sem recorte confirmado por tempo.</p><div class="ss-metrics">'+Object.keys(fields).map(id=>metric(x,id)).join('')+'</div>')+card('Chutes no alvo','<p>'+(rate.value==null?'— · '+e(rate.reason):'<strong>'+e(fmt.format(rate.value))+'%</strong> · '+e(rate.target)+' no alvo em '+e(rate.total)+' finalizações. Taxa observada, não é previsão.')+'</p>');
+ else if(selected==='pitch')body=card('Campo inteligente','<div class="ss-state"><strong>Mapa indisponível nesta leitura</strong><p>A fonte não entregou coordenadas validadas para desenhar finalizações. Os totais continuam em Estatísticas.</p>'+openTab('stats','Ver estatísticas')+'</div>');
+ else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
+ else if(selected==='evidence')body=evidence(x,opts);
+ else body='<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
+ return '<div class="ss-central"><div class="ss-top"><header class="ss-board"><div class="ss-board-meta"><b>'+e(match.competition||'Central da Partida')+'</b><span>'+e(status)+'</span></div><div class="ss-scoreline"><span>'+e(match.home)+'</span><strong>'+e(opts.score??'—')+'</strong><span>'+e(match.away)+'</span></div><p class="ss-clock">'+e(opts.minute??'—')+'</p><p class="ss-stamp"><b>'+e(label)+'</b>'+(stamp?' · '+e(stamp):'')+'</p></header>'+
+ '<div class="ss-tabs" role="tablist" aria-label="Áreas da partida">'+Object.entries(SPORT_TABS).map(([id,name])=>'<button type="button" role="tab" id="'+tabId(id)+'" data-ss-tab="'+id+'" aria-selected="'+(id===selected)+'" aria-controls="ss-panel-'+id+'" tabindex="'+(id===selected?'0':'-1')+'">'+e(name)+'</button>').join('')+'</div></div>'+
+ Object.keys(SPORT_TABS).map(id=>'<div class="ss-body" role="tabpanel" id="ss-panel-'+id+'" aria-labelledby="'+tabId(id)+'"'+(id===selected?' tabindex="0"':' hidden')+'>'+(id===selected?((note||manual)?'<div class="ss-tools">'+(note?'<p role="status">'+e(note)+'</p>':'')+manual+cadence+'</div>':'')+body:'')+'</div>').join('')+'</div>';
+}
+export function bindSportTabs(node,choose){
+ node.querySelectorAll('[data-ss-tab]').forEach(button=>{
+  button.addEventListener('click',()=>choose(button.dataset.ssTab,true));
+  button.addEventListener('keydown',event=>{
+   const next=sportTabKey(button.dataset.ssTab,event.key);
+   if(next){event.preventDefault();choose(next,true);}
+  });
+ });
+ node.querySelectorAll('[data-ss-open]').forEach(button=>button.onclick=()=>choose(button.dataset.ssOpen,true));
+}

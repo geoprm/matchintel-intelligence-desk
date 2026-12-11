@@ -1,4 +1,4 @@
-const CACHE="matchintel-shell-central-20261211-9";
+const CACHE="matchintel-shell-sportscience-20261211-1";
 const ASSETS=[
   "/",
   "/index.html",
@@ -26,7 +26,7 @@ const ASSETS=[
   "/p32f4-product-surface.css?v=32f4",
   "/contingency-p23.js?v=30.1.9",
   "/p32f8-pwa-update.js?v=32f8",
-  "/app.js","/central-partida.css","/central-partida.mjs","/central-measurement.mjs","/central-replays.mjs","/central-live-source.mjs",
+  "/app.js","/sport-science.css","/sport-science.mjs","/central-partida.css","/central-partida.mjs","/central-measurement.mjs","/central-replays.mjs","/central-live-source.mjs",
   "/daily-tickets.js",
   "/ticket-execution-center.js?v=25.0.0",
   "/settlement-bankroll.js?v=25.0.0",
@@ -76,7 +76,7 @@ self.addEventListener("fetch",e=>{
   const navigation=e.request.mode==="navigate";
   // Data endpoints keep their own freshness/error semantics.
   if(/^\/(api|rest|functions)\//.test(u.pathname)) return;
-  if(!navigation&&!/\.(js|css|png|svg|ico|webmanifest)$/.test(u.pathname)) return;
+  if(!navigation&&!/\.(m?js|css|png|svg|ico|webmanifest)$/.test(u.pathname)) return;
   e.respondWith(
     fetch(e.request,{cache:"no-store"})
       .then(r=>{
