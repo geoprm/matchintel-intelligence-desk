@@ -762,4 +762,4 @@ async function refreshCloudList(manual=false){
  }catch{cloudList.error=true;}
  finally{cloudList.busy=false;renderCloudList();}
 }
-if(cloudHosts.length&&!requestedReplay){refreshCloudList();setInterval(refreshCloudList,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCloudList();});}
+if(cloudHosts.length&&!Object.hasOwn(centralCases,replayKey)){refreshCloudList();setInterval(refreshCloudList,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCloudList();});}
