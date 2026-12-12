@@ -38,6 +38,7 @@ function card(title,body,cls=''){
 }
 function openTab(tab,label){return '<button type="button" class="ss-control" data-ss-open="'+tab+'">'+e(label)+'</button>';}
 function evidence(x,opts){
+ const historicalQuery=x.replay?.evidence?.source?'<p>Consulta histórica: '+e(x.replay.evidence.source)+' · '+e(x.replay.when)+'.</p>':'';
  const lines=Object.keys(fields).map(id=>{
   const pair=x.raw[id], m=x.measured.fieldMeta?.[id];
   let source=m?m.source+(m.sourceFixture?' · jogo '+m.sourceFixture:'')+' · '+time(m.observedAt)+(m.minute!=null?' · '+m.minute+'’':''):(x.replay&&pair)?x.replay.evidence.source+' · '+x.replay.when:pair&&x.measured.source?x.measured.source+' · '+time(x.measured.observedAt):null;
@@ -45,7 +46,7 @@ function evidence(x,opts){
   const sourceTime=m?.providerUpdatedAt?'<small>Horário informado pelo provedor: '+e(time(m.providerUpdatedAt))+'</small>':'';
   return '<tr><th scope="row">'+e(fields[id])+'</th><td>'+e(num(pair?.[0],id))+' × '+e(num(pair?.[1],id))+'</td><td>'+e(source||why(x,id))+sourceTime+absentReason+'</td></tr>';
  }).join('');
- return card('Origem de cada informação','<p>Uma fonte válida pode preencher um campo. Duas fontes diferentes em campos distintos não significam consenso.</p><p>'+e(opts.listAt?'Lista consultada em '+time(opts.listAt)+'. Esse é o horário da consulta do placar, não da medição estatística.':'O horário individual do placar não foi informado.')+'</p>'+
+ return card('Origem de cada informação','<p>Uma fonte válida pode preencher um campo. Duas fontes diferentes em campos distintos não significam consenso.</p><p>'+e(opts.listAt?'Lista consultada em '+time(opts.listAt)+'. Esse é o horário da consulta do placar, não da medição estatística.':'O horário individual do placar não foi informado.')+'</p>'+historicalQuery+
  '<table class="ss-evidence"><caption>Métricas e origem da observação</caption><thead><tr><th>Campo</th><th>Casa × Fora</th><th>Fonte, horário ou motivo</th></tr></thead><tbody>'+lines+'</tbody></table>');
 }
 const scenarios=[

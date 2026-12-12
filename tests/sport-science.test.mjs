@@ -48,6 +48,7 @@ test('field and scenario do not invent coordinates or probabilities',()=>{
 });
 test('saved cases keep explicit replay status and a lack of coverage is not zero',()=>{
  const m=cases['sem-cobertura'];const s=render('evidence',m,{replay:m});
+ assert.match(s,/Consulta histórica: API-Football · fixture 1648056/);
  assert.match(s,/REPLAY · NÃO AO VIVO/);assert.match(s,/A API respondeu sem linhas de estatísticas/);
  assert.doesNotMatch(s,/class="ss-measure"/);
 });
