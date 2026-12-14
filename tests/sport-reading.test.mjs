@@ -47,5 +47,5 @@ test('native card is in the default overview, preserves source and escapes text,
  assert.match(s,/espn · jogo c1/);assert.match(s,/Não há probabilidade validada/);
  assert.match(s,/data-ss-open="scenarios"/);assert.doesNotMatch(s,/data-gpt-copy/);
  const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
- assert.match(sw,/sportscience-20261214-8/); assert.match(sw,/"\/sport-reading\.mjs"/);
+ assert.match(sw,/sportscience-20261214-9/); assert.match(sw,/"\/sport-reading\.mjs"/);
 });

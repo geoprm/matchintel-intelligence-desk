@@ -155,3 +155,53 @@
 .ss-question-input>button{flex:0 0 auto}
 .ss-questions [data-local-answer]:empty{display:none}
 .ss-questions [data-local-answer]:not(:empty){margin:12px 0 0;padding:10px 12px;background:var(--ss-raise);border-inline-start:3px solid var(--ss-home);border-radius:8px;color:var(--ss-text);overflow-wrap:anywhere}
+.sport-science .central-agenda .ss-pre-row{padding:0;display:block;background:none}
+.sport-science .central-agenda .ss-pre-open{width:100%;display:flex;align-items:center;text-align:left;justify-content:space-between;gap:8px;margin:0;padding:10px 12px;background:var(--ss-card);border-color:var(--ss-line)}
+.sport-science .central-agenda .ss-pre-open time{display:block;text-align:left}
+.ss-analyze{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--ss-home);font-weight:700}
+.ss-analyze i{display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--ss-line);border-radius:50%;background:var(--ss-raise);font:inherit}
+.ss-pre-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:0}
+.ss-pre-grid>div{border:1px solid var(--ss-line);border-radius:11px;padding:10px;background:var(--ss-raise);min-width:0;overflow-wrap:anywhere}
+.ss-pre-grid dt{font-weight:700}
+.ss-pre-grid dd{margin:2px 0;color:var(--ss-home)}
+.ss-pre-grid small{color:var(--ss-muted)}
+.ss-pre .ss-card+.ss-card{margin-top:12px}
+
+/* Football-first composition: rhythm of fixtures instead of a stack of demo panels. */
+.sport-science #p31hBuildBadge{display:none}
+.sport-science #miToday .mi-intro h1{line-height:1.03;max-width:16ch}
+.sport-science #miToday .mi-session{padding:7px 11px!important;background:var(--ss-raise);border:1px solid var(--ss-line);border-radius:999px}
+.sport-science #miToday .mi-session b{font-size:13px}
+.sport-science .central-cloud-title{align-items:center;gap:10px}
+.sport-science .central-cloud-title h2{font-size:clamp(21px,4.9vw,29px);line-height:1.12}
+.sport-science .central-cloud-title button[data-cloud-reload]{border-radius:999px;padding-inline:13px;background:transparent}
+.sport-science .ss-home-radar .ss-feed-source{display:none}
+.sport-science .central-cloud-games .ss-featured{padding-block:14px;background:radial-gradient(ellipse at 65% 0%,#284834 0%,transparent 68%),linear-gradient(125deg,#192c22,#101b17)}
+.sport-science .ss-fixture .ss-fixture-meta{align-items:center;justify-content:space-between;min-width:0;border-top:1px solid #ffffff15;padding-top:7px}
+.sport-science .ss-fixture-kicker{justify-self:start;background:#192f23;padding:3px 7px;border-radius:999px}
+.sport-science .ss-fixture-board strong{color:var(--ss-text)}
+.sport-science .ss-fixture-board b{line-height:1.22}
+.sport-science .central-agenda h3{font-size:clamp(16px,4.2vw,21px);letter-spacing:-.025em}
+.sport-science .central-agenda .ss-pre-open{border-radius:14px;border:1px solid var(--ss-line);padding:12px;background:var(--ss-raise)}
+.sport-science .ss-pre-open>span:first-child{display:grid;gap:2px}
+.sport-science .ss-pre-open time{color:var(--ss-text);font-weight:650;line-height:1.4}
+.sport-science .ss-pre-open:hover,.sport-science .ss-pre-open:focus-visible{border-color:#799e76}
+.sport-science .ss-pre .ss-top{position:static}
+.sport-science .ss-pre .ss-board .ss-scoreline strong{font-size:24px;color:var(--ss-muted)}
+.sport-science .ss-pre .ss-board .ss-clock{font-size:14px;font-weight:700;margin-top:12px}
+.sport-science #miToday .ss-method summary{cursor:pointer;min-height:44px;padding:12px;color:var(--ss-muted);border:1px solid var(--ss-line);border-radius:14px}
+.sport-science #miToday .ss-method:not([open])>*:not(summary){display:none!important}
+.sport-science #miToday .ss-method[open]>*:not(summary){margin-top:8px}
+@media(max-width:520px){
+ .sport-science .central-cloud-games .ss-featured{min-height:110px}
+ .sport-science .ss-fixture-meta{font-size:11px;gap:5px}
+ .sport-science .ss-analyze i{width:24px;height:24px}
+}
+.sport-science .ss-radar-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sport-science .ss-radar-controls .ss-control{min-width:0;min-height:44px}
+.sport-science .ss-radar-controls .ss-control[aria-pressed=true]{border-color:#71976d;background:#283e30;color:var(--ss-text)}
+.sport-science .central-agenda .ss-pre-open{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:68px}
+html.sport-science[data-today-desk] .topbar .brand h1{font-size:19px!important;line-height:1!important;background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;max-width:none!important}
+.sport-science:has(#home.active) #p23ContingencyBanner{display:none!important}
+.sport-science .central-agenda li.ss-pre-row{margin:0;padding:0}
+.sport-science .central-agenda ul{padding-inline:0!important;margin-inline:0!important}
