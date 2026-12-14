@@ -116,3 +116,10 @@
  .sport-science .ss-scoreline{margin-top:9px}
 }
 @media(max-height:460px){.sport-science #matchModal .ss-top{position:static}}
+.ss-dna{border-left:3px solid var(--ss-home);margin-bottom:12px}
+.ss-dna-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px}
+.ss-dna-grid article{background:var(--ss-raise);border:1px solid var(--ss-line);border-radius:12px;padding:10px;min-width:0}
+.ss-dna-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:5px;text-align:center}
+.ss-dna-row strong:first-child{color:var(--ss-home);text-align:left}
+.ss-dna-row strong:last-child{color:var(--ss-away);text-align:right}
+.ss-dna-grid small{display:block;margin:5px 0 0;overflow-wrap:anywhere}

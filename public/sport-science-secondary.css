@@ -1,0 +1,250 @@
+/* MatchIntel Sport Science · secondary views. Load after sport-science.css.
+   Scope is limited to the operational feed and historical archive. */
+.sport-science :is(#signals,#history) {
+  --desk-line: var(--ss-line,#2d3b35);
+  --desk-paper: var(--ss-card,#141c1a);
+  --desk-ink: var(--ss-text,#f0f5ed);
+  --desk-muted: var(--ss-muted,#a9b9af);
+  --desk-accent: var(--ss-home,#a7f881);
+  --desk-raise: #192823;
+  --desk-pad: clamp(.875rem,3.6vw,1.375rem);
+  min-inline-size: 0;
+}
+.sport-science :is(#signals,#history) .p31h-screen-head {
+  min-height: 0!important;
+  padding: clamp(1rem,4vw,2.125rem)!important;
+  margin-block-end: .75rem;
+  border: 1px solid var(--desk-line)!important;
+  border-radius: 1.125rem!important;
+  background: linear-gradient(135deg,#21352b 0%,#151f1a 62%,#131a18)!important;
+  align-items: flex-end;
+  box-shadow: none!important;
+}
+.sport-science :is(#signals,#history) .p31h-screen-head::before { content: none; }
+.sport-science :is(#signals,#history) .p31h-screen-copy { min-width: 0; }
+.sport-science :is(#signals,#history) .p31h-screen-copy small {
+  color: var(--desk-accent)!important;
+  font-size: .6875rem!important;
+  letter-spacing: .11em!important;
+}
+.sport-science :is(#signals,#history) .p31h-screen-copy h1 {
+  color: var(--desk-ink);
+  margin-block: .375rem;
+  font-size: clamp(1.75rem,5.5vw,2.875rem)!important;
+  line-height: 1.08!important;
+  letter-spacing: -.048em;
+  overflow-wrap: anywhere;
+}
+.sport-science :is(#signals,#history) .p31h-screen-copy p {
+  max-width: 55ch;
+  font-size: .875rem!important;
+  line-height: 1.55;
+  color: var(--desk-muted)!important;
+}
+.sport-science :is(#signals,#history) .p31h-screen-tools {
+  flex: none;
+  align-self: start;
+}
+.sport-science :is(#signals,#history) .p31h-mode {
+  color: var(--desk-ink)!important;
+  background: var(--desk-raise)!important;
+  border-color: var(--desk-line)!important;
+}
+.sport-science :is(#signals,#history) .section-title {
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: 1rem .625rem!important;
+}
+.sport-science :is(#signals,#history) .section-title h2 {
+  color: var(--desk-ink);
+  font-size: clamp(1rem,3.9vw,1.25rem)!important;
+  letter-spacing: -.02em;
+  line-height: 1.22;
+}
+.sport-science :is(#signals,#history) .section-title span {
+  color: var(--desk-muted)!important;
+  font-size: .75rem!important;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sport-science #signals #signalCount {
+  padding: .2rem .55rem;
+  border-radius: .5rem;
+  background: var(--desk-raise);
+  color: var(--desk-ink)!important;
+}
+.sport-science #signals #p31iSignalTabs {
+  gap: .5rem;
+  flex-wrap: wrap;
+  background: transparent!important;
+}
+.sport-science #signals #p31iSignalTabs .p31i-tabs,
+.sport-science #history #historyLedgerTabs:is(.sh-tabs,.p31i-ledger-tabs) {
+  display: grid!important;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  width: min(100%,29rem)!important;
+  padding: .25rem!important;
+  gap: .25rem!important;
+  border: 1px solid var(--desk-line)!important;
+  border-radius: .875rem!important;
+  background: #101816!important;
+}
+.sport-science #signals #signalFilters,
+.sport-science #history .sh-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4375rem;
+}
+.sport-science #signals :is(#p31iSignalTabs,#signalFilters) button,
+.sport-science #history :is(#historyLedgerTabs:is(.sh-tabs,.p31i-ledger-tabs),.sh-filters) button {
+  min-height: 44px!important;
+  min-width: 44px!important;
+  padding: .4375rem .6875rem!important;
+  font-size: .8125rem!important;
+  line-height: 1.2!important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--desk-muted)!important;
+  background: #18231e!important;
+  border: 1px solid transparent!important;
+  box-shadow: none!important;
+  text-transform: none;
+}
+.sport-science #signals :is(#p31iSignalTabs,#signalFilters) button:is(.active,[aria-selected=true]),
+.sport-science #history :is(#historyLedgerTabs:is(.sh-tabs,.p31i-ledger-tabs),.sh-filters) button.active {
+  background: #283e30!important;
+  color: var(--desk-accent)!important;
+  border-color: #4d6b54!important;
+}
+.sport-science :is(#signals,#history) :is(button,a,summary,[tabindex]):focus-visible {
+  outline: 2px solid #c5ffa6!important;
+  outline-offset: 2px;
+}
+.sport-science #signals #signalList,
+.sport-science #history #historyList,
+.sport-science #signals #sourceList {
+  padding: 0!important;
+  border: 1px solid var(--desk-line)!important;
+  border-radius: 1rem!important;
+  background: var(--desk-paper)!important;
+  min-height: 0!important;
+  box-shadow: none!important;
+}
+.sport-science #signals #signalList .signal {
+  align-items: flex-start;
+  padding: var(--desk-pad)!important;
+  gap: .75rem;
+  border-bottom-color: var(--desk-line);
+}
+.sport-science #signals #signalList .signal-main strong,
+.sport-science #history #signalHistoryList .sh-card-top strong {
+  color: var(--desk-ink);
+  font-size: .9375rem!important;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.sport-science #signals #signalList .signal-main p,
+.sport-science #history #signalHistoryList .sh-card p {
+  margin-block: .35rem;
+  color: var(--desk-ink);
+  font-size: .875rem!important;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.sport-science #signals #signalList .signal-main small,
+.sport-science #history #signalHistoryList :is(.sh-card-top small,.sh-foot) {
+  color: var(--desk-muted);
+  font-size: .75rem!important;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.sport-science #signals #signalList .signal-main .badge {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sport-science #signals #signalList .bookmaker-link {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+}
+.sport-science #history #historyList .history-match {
+  display: grid!important;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  column-gap: clamp(.375rem,2vw,.875rem);
+  row-gap: .375rem;
+  padding: var(--desk-pad)!important;
+  border-bottom-color: var(--desk-line)!important;
+}
+.sport-science #history #historyList .history-match .teams {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sport-science #history #historyList .history-match .teams strong {
+  white-space: normal!important;
+  color: var(--desk-ink);
+  font-size: .9375rem!important;
+  line-height: 1.3;
+}
+.sport-science #history #historyList .history-match .teams small {
+  color: var(--desk-muted);
+  white-space: normal!important;
+  font-size: .75rem!important;
+  line-height: 1.4;
+}
+.sport-science #history #historyList .history-match .history-score {
+  color: var(--desk-ink);
+  font-size: clamp(1.125rem,4.4vw,1.5rem)!important;
+  font-variant-numeric: tabular-nums;
+}
+.sport-science #history #historyList .history-match .history-minute {
+  min-width: 0;
+  color: var(--desk-muted);
+  background: var(--desk-raise);
+}
+.sport-science #history #historyList .history-match .history-market {
+  grid-column: 2 / -1;
+  text-align: start;
+  color: var(--desk-muted);
+}
+.sport-science #history #signalHistoryPanel .sh-panel-head,
+.sport-science #history #signalHistoryList .sh-card {
+  background: var(--desk-paper);
+  border-color: var(--desk-line);
+  border-radius: 1rem;
+  padding: var(--desk-pad);
+}
+.sport-science #history #signalHistoryList .sh-card-top {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: .375rem .75rem;
+}
+.sport-science #history #signalHistoryList .sh-meta,
+.sport-science #history #signalHistoryPanel .sh-panel-head {
+  flex-wrap: wrap;
+  gap: .4375rem;
+}
+.sport-science #history #signalHistoryList .sh-meta span { overflow-wrap: anywhere; }
+.sport-science :is(#signals,#history) :is(.empty,.sh-empty) {
+  padding: var(--desk-pad)!important;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media(max-width:540px) {
+  .sport-science :is(#signals,#history) .p31h-screen-head {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    align-items: start;
+    gap: .625rem;
+  }
+  .sport-science :is(#signals,#history) .p31h-screen-tools { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sport-science :is(#signals,#history) :is(button,a,.match,.sh-card) {
+    animation: none!important;
+    transition: none!important;
+    scroll-behavior: auto!important;
+  }
+}

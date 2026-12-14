@@ -1,3 +1,4 @@
+import {describeDna,DNA_FIELDS,scenarioStages} from "./sport-dna.mjs";
 import {fields,measurement,onTargetRate} from './central-measurement.mjs';
 
 export const SPORT_TABS={overview:'Visão geral',stats:'Estatísticas',pitch:'Campo',scenarios:'Cenários',evidence:'Evidências'};
@@ -50,11 +51,22 @@ function evidence(x,opts){
  '<table class="ss-evidence"><caption>Métricas e origem da observação</caption><thead><tr><th>Campo</th><th>Casa × Fora</th><th>Fonte, horário ou motivo</th></tr></thead><tbody>'+lines+'</tbody></table>');
 }
 const scenarios=[
- ['Escanteios no fim do tempo','Janelas do motor: 30’–45’ e 70’–90’. Leituras de interesse aos 35’ e aos 85’: ao menos 1 ou 2 escanteios até o apito do tempo.'],
- ['Gols tardios','Do minuto 35 até o fim do 1º tempo e do minuto 85 até o fim da partida, considerando os acréscimos.'],
- ['2º tempo após intervalo em 0–0','A partir de 42’, acompanhar a condição. Se o intervalo confirmar 0–0, a pergunta é se haverá pelo menos 2 gols no 2º tempo.'],
- ['Próximos 5, 10 ou 15 min','Cada horizonte exige uma estimativa própria; a pressão observada, sozinha, não é probabilidade.']
+ ['corners','Escanteios no fim do tempo','Janelas do motor: 30’–45’ e 70’–90’. Leituras de interesse aos 35’ e aos 85’: ao menos 1 ou 2 escanteios até o apito do tempo.'],
+ ['late','Gols tardios','Do minuto 35 até o fim do 1º tempo e do minuto 85 até o fim da partida, considerando os acréscimos.'],
+ ['halftime','2º tempo após intervalo em 0–0','A partir de 42’, acompanhar a condição. Se o intervalo confirmar 0–0, a pergunta é se haverá pelo menos 2 gols no 2º tempo.'],
+ ['short','Próximos 5, 10 ou 15 min','Cada horizonte exige uma estimativa própria; a pressão observada, sozinha, não é probabilidade.']
 ];
+function dnaCard(match,opts,x){
+ if(x.replay)return card('DNA da partida','<p>Este replay guarda só uma leitura histórica. Não há sequência observada para comparar o ritmo.</p>','ss-dna');
+ const series=describeDna(opts.dnaSamples??[],match.stats?._matchintel?.measurement,{now:opts.now,phase:match.phase,listStale:!!opts.listStatus,conflicts:x.conflicts});
+ if(!series.length)return card('DNA da partida','<p>O ritmo aparece quando a mesma fonte oferece medições comparáveis, separadas por 3 a 10 minutos de jogo no mesmo tempo. Totais sozinhos não mostram pressão recente.</p>','ss-dna');
+ return card('DNA da partida','<p>Variação observada entre medições; as janelas podem variar por métrica. Não é previsão.</p><div class="ss-dna-grid">'+series.map(r=>{
+  const sum=r.delta[0]+r.delta[1];
+  const graph=sum>0?'<div class="ss-measure" aria-hidden="true"><i style="width:'+100*r.delta[0]/sum+'%"></i><i style="width:'+100*r.delta[1]/sum+'%"></i></div>':'<small>Nenhum aumento nas duas equipes nesse recorte.</small>';
+  return '<article><div class="ss-dna-row"><strong>'+e(fmt.format(r.delta[0]))+'</strong><b>'+e(DNA_FIELDS[r.field])+'</b><strong>'+e(fmt.format(r.delta[1]))+'</strong></div>'+graph+
+   '<small>'+e(r.from)+'’–'+e(r.to)+'’ · '+e(r.source)+' · jogo '+e(r.sourceFixture)+' · '+r.points+' medições</small><small>'+e(time(r.fromAt))+' → '+e(time(r.toAt))+' (Bahia)</small></article>';
+ }).join('')+'</div>','ss-dna');
+}
 export function renderSport(match,opts={}){
  const selected=Object.hasOwn(SPORT_TABS,opts.tab)?opts.tab:'overview',x=view(match,opts),m=x.measured, xReplay=x.replay;
  const status=xReplay?'REPLAY · NÃO AO VIVO':opts.listStatus?'LISTA SEM ATUALIZAÇÃO':opts.provisional?'PLACAR PROVISÓRIO':'PLACAR DA FONTE';
@@ -66,12 +78,13 @@ export function renderSport(match,opts={}){
  const cadence=opts.detailState?'<small class="ss-cadence">'+e(mode==='manual'?'Atualização manual: economia de dados.':mode==='paused'||match.phase==='HT'?'Atualização automática pausada.':'Atualização automática com a partida aberta.')+'</small>':'';
  const manual=opts.detailState?'<button id="central-refresh-stats" type="button" class="ss-control" aria-disabled="'+Boolean(busy)+'">Atualizar estatísticas</button>':'';
  const rate=onTargetRate(x.raw,m.fieldMeta);
+ const stages=xReplay?{}:scenarioStages({...match,provisional:opts.provisional??match.provisional,listStatus:opts.listStatus});
  let body;
  if(selected==='stats')body=card('Comparação do jogo','<p>Totais do jogo disponíveis na fonte. Sem recorte confirmado por tempo.</p><div class="ss-metrics">'+Object.keys(fields).map(id=>metric(x,id)).join('')+'</div>')+card('Chutes no alvo','<p>'+(rate.value==null?'— · '+e(rate.reason):'<strong>'+e(fmt.format(rate.value))+'%</strong> · '+e(rate.target)+' no alvo em '+e(rate.total)+' finalizações. Taxa observada, não é previsão.')+'</p>');
  else if(selected==='pitch')body=card('Campo inteligente','<div class="ss-state"><strong>Mapa indisponível nesta leitura</strong><p>A fonte não entregou coordenadas validadas para desenhar finalizações. Os totais continuam em Estatísticas.</p>'+openTab('stats','Ver estatísticas')+'</div>');
- else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
+ else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([id,q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p><small>'+e(stages[id]??'Sem previsão publicada')+'</small></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
  else if(selected==='evidence')body=evidence(x,opts);
- else body='<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
+ else body=dnaCard(match,opts,x)+'<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
  return '<div class="ss-central"><div class="ss-top"><header class="ss-board"><div class="ss-board-meta"><b>'+e(match.competition||'Central da Partida')+'</b><span>'+e(status)+'</span></div><div class="ss-scoreline"><span>'+e(match.home)+'</span><strong>'+e(opts.score??'—')+'</strong><span>'+e(match.away)+'</span></div><p class="ss-clock">'+e(opts.minute??'—')+'</p><p class="ss-stamp"><b>'+e(label)+'</b>'+(stamp?' · '+e(stamp):'')+'</p></header>'+
  '<div class="ss-tabs" role="tablist" aria-label="Áreas da partida">'+Object.entries(SPORT_TABS).map(([id,name])=>'<button type="button" role="tab" id="'+tabId(id)+'" data-ss-tab="'+id+'" aria-selected="'+(id===selected)+'" aria-controls="ss-panel-'+id+'" tabindex="'+(id===selected?'0':'-1')+'">'+e(name)+'</button>').join('')+'</div></div>'+
  Object.keys(SPORT_TABS).map(id=>'<div class="ss-body" role="tabpanel" id="ss-panel-'+id+'" aria-labelledby="'+tabId(id)+'"'+(id===selected?' tabindex="0"':' hidden')+'>'+(id===selected?((note||manual)?'<div class="ss-tools">'+(note?'<p role="status">'+e(note)+'</p>':'')+manual+cadence+'</div>':'')+body:'')+'</div>').join('')+'</div>';

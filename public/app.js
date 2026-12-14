@@ -1,3 +1,4 @@
+import {retainDnaSamples} from "./sport-dna.mjs";
 import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
 import {renderSport,sportEnabled,bindSportTabs,groupSportAgenda,sportMatchCard} from "./sport-science.mjs";
@@ -838,11 +839,19 @@ function renderCloudAgenda(){
 }
 
 let cloudDetail=null,detailFetch=null,detailRetryAfter=0;
+const recentDna=new Map(); // session only, capped, no extra calls
+function recordDna(key,reading){
+ if(!reading.measurement)return;
+ const history=retainDnaSamples(recentDna.get(key)??[],reading.measurement,reading.statConflicts);
+ if(!history.length)return;
+ recentDna.delete(key);recentDna.set(key,history);
+ if(recentDna.size>8)recentDna.delete(recentDna.keys().next().value);
+}
 function cloudDetailMarkup(m){
  const x=cloudDetail?.key===m.match_key?cloudDetail:null;
  const mm={...m,stats:{_matchintel:{measurement:x?.measurement}},statConflicts:x?.statConflicts,statsReason:x?.reason};
  const label=[m.competition,m.provisional?'Placar provisório':'Live Intelligence na nuvem',x?.listStatus].filter(Boolean).join(' · ');
- const opts={minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x?{...x,autoMode:navigator.connection?.saveData?'manual':x.listStatus?'paused':'auto'}:null,tab:x?.tab,provisional:m.provisional,listAt:cloudList.seenAt?.toISOString(),listStatus:x?.listStatus};
+ const opts={minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x?{...x,autoMode:navigator.connection?.saveData?'manual':x.listStatus?'paused':'auto'}:null,tab:x?.tab,dnaSamples:recentDna.get(m.match_key)??[],provisional:m.provisional,listAt:cloudList.seenAt?.toISOString(),listStatus:x?.listStatus};
  return sport?renderSport(mm,opts):renderCentral(mm,opts);
 }
 function updateCloudDetail(m,initial=false){
@@ -873,6 +882,7 @@ async function readCloudDetails(m,manual=true){
   if(ctrl.signal.aborted||cloudList.selected!==m.match_key||cloudDetail?.key!==m.match_key)return;
   if(x.retryAfter)detailRetryAfter=Date.now()+(x.retryAfterMs??LIVE_STATS_FAILURE_MS);
   cloudDetail.failures=x.measurement?0:1;
+  if(sport)recordDna(m.match_key,x);
   Object.assign(cloudDetail,{reason:null},x);
   // A failed/empty consultation does not replace the timestamp of the last observation.
  }catch{
