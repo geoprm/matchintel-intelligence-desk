@@ -104,3 +104,16 @@ test('the summary shows available or missing historical evidence without inventi
   assert.doesNotMatch(s,/data-ss-graph/);
  }
 });
+
+test('installed Desk opens the new Central by default without changing its manifest identity',()=>{
+ const path=name=>new URL('../public/'+name,import.meta.url);
+ const manifest=JSON.parse(readFileSync(path('manifest.webmanifest'),'utf8'));
+ const app=readFileSync(path('app.js'),'utf8');
+ assert.equal(manifest.start_url,'/');
+ assert.equal(manifest.scope,'/');
+ assert.equal(manifest.short_name,'MatchIntel');
+ assert.equal(manifest.display,'standalone');
+ assert.match(app,/sportEnabled\(location.search,\{defaultEnabled:true\}\)/);
+ for(const search of ['', '?central=sem-cobertura', '?sport=2'])assert.equal(sportEnabled(search,{defaultEnabled:true}),true);
+ for(const search of ['?sport=classic','?sport=false'])assert.equal(sportEnabled(search,{defaultEnabled:true}),false);
+});

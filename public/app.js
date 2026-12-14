@@ -15,7 +15,8 @@ const state = { matches:[], signals:[], events:[], status:null, lifecycleSummary
 
 const $ = (s)=>document.querySelector(s);
 const $$=(s)=>[...document.querySelectorAll(s)];
-const sport=sportEnabled(location.search);
+// The installed Desk launches at /. Keep the explicit classic URL as a reversible fallback.
+const sport=sportEnabled(location.search,{defaultEnabled:true});
 document.documentElement.classList.toggle("sport-science",sport);
 const esc=(s)=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 /* P11_0_5_3_SETTLED_EMPTY */

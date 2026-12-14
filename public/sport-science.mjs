@@ -6,7 +6,10 @@ import {describeDna,DNA_FIELDS,scenarioStages} from "./sport-dna.mjs";
 import {fields,measurement} from './central-measurement.mjs';
 
 export const SPORT_TABS={overview:'Visão geral',stats:'Estatísticas',pitch:'Campo',scenarios:'Cenários',evidence:'Evidências'};
-export const sportEnabled=search=>new URLSearchParams(search).get('sport')==='2';
+export function sportEnabled(search,{defaultEnabled=false}={}){
+ const mode=new URLSearchParams(search).get('sport');
+ return mode===null?defaultEnabled:mode==='2';
+}
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
 const local=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Bahia',dateStyle:'short',timeStyle:'medium'});
