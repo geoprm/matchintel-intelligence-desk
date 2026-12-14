@@ -60,3 +60,59 @@
 .sport-science [data-ss-live]{margin-top:8px}
 .sport-science #miToday [data-mi-high-value]{display:none}
 .sport-science #miToday .mi-eyebrow{color:var(--ss-home)}
+
+/* Studio layer: dark editorial canvas, scoreboard first, desk telemetry secondary. */
+:root.sport-science{--ss-canvas:#0b1010;--ss-card:#141c1a;--ss-raise:#101714;--ss-line:#2d3b35;--ss-text:#f0f5ed;--ss-muted:#a9b9af;--ss-home:#a7f881;--ss-away:#a8c9ff;--ss-warn:#ffd18a}
+.sport-science .topbar .status-row{display:none!important}
+.sport-science .topbar{background:#0b1010!important}
+.sport-science.ss-central-open{overflow:hidden}
+.sport-science #matchModal{z-index:210!important;isolation:isolate;background:#070c0bd9}
+.sport-science #matchModal .sheet{width:min(1060px,100%);max-height:94dvh;border-radius:22px 22px 0 0;padding-inline:clamp(10px,2.4vw,22px);padding-bottom:calc(22px + env(safe-area-inset-bottom));box-shadow:0 -16px 70px #0009}
+.sport-science #matchModal .sheet-head{height:56px;min-height:56px;border-bottom:1px solid var(--ss-line)}
+.sport-science #matchModal .sheet-head h3{text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+.sport-science #matchModal .close{border-radius:50%;font-size:23px;line-height:1;color:var(--ss-text);background:var(--ss-card)}
+.sport-science .ss-top{top:56px;padding-top:8px;padding-bottom:8px}
+.sport-science .ss-board{background:radial-gradient(ellipse at 50% 0%,#263d2c 0%,#14231d 46%,#111b17 78%);border-radius:20px;padding:14px 12px}
+.sport-science .ss-board-meta{font-size:10px;line-height:1.35;letter-spacing:.09em}
+.sport-science .ss-scoreline{margin-top:12px;column-gap:clamp(6px,2vw,20px)}
+.sport-science .ss-scoreline strong{font-size:clamp(34px,8vw,58px);font-weight:760;letter-spacing:-.06em}
+.sport-science .ss-scoreline span{color:var(--ss-text);font-size:clamp(12px,2.7vw,17px);line-height:1.24;overflow-wrap:break-word}
+.sport-science .ss-clock{display:table;margin:6px auto 4px;padding:2px 9px;background:#284231;border-radius:20px;color:#baf8a7;font-size:12px}
+.sport-science .ss-stamp{font-size:11px;line-height:1.5;margin-top:7px}
+.sport-science .ss-tabs{gap:2px;padding:3px;border:1px solid var(--ss-line);border-radius:14px;background:#111a17}
+.sport-science .ss-tabs button{background:transparent;border:0;font-size:clamp(10px,2.8vw,13px);padding-inline:1px;min-height:44px;border-radius:10px;overflow-wrap:anywhere}
+.sport-science .ss-tabs button[aria-selected=true]{background:var(--ss-home);color:#10180f}
+.sport-science .ss-card{border-radius:18px;padding:clamp(13px,2.5vw,21px)}
+.sport-science .ss-card h3{font-size:clamp(17px,4vw,22px)}
+.sport-science .ss-tools .ss-control,.sport-science .ss-entry{background:#18251c;color:#e3f2df}
+.sport-science .ss-evidence th,.sport-science .ss-evidence td{padding-block:10px}
+.sport-science #miToday .mi-intro{padding:clamp(12px,2vw,24px) 0!important;margin-bottom:2px!important;border-bottom:0!important;align-items:end}
+.sport-science #miToday .mi-intro h1{font-size:clamp(29px,5vw,56px)!important;line-height:1.04;letter-spacing:-.055em!important;margin:8px 0}
+.sport-science #miToday .mi-intro p{font-size:clamp(13px,2vw,16px);color:var(--ss-muted);margin-bottom:2px}
+.sport-science #miToday .mi-session{opacity:.86}
+.sport-science .ss-entry-dock{margin:2px 0 20px}
+.sport-science .central-cloud{padding:clamp(12px,2vw,22px);border-radius:20px;background:#111916}
+.sport-science .central-cloud-games{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:9px;margin-top:11px}
+.sport-science .central-cloud-games .ss-fixture{display:grid;gap:9px;min-height:96px;text-align:center;border:1px solid var(--ss-line);border-radius:16px;padding:12px;background:#151f1a}
+.sport-science .central-cloud-games .ss-fixture:hover{border-color:#78a665}
+.sport-science .central-cloud-games .ss-featured{grid-column:1/-1;background:radial-gradient(ellipse at 50% 0%,#2b4432,#15221a 64%,#111914);min-height:126px;border-color:#44604b}
+.sport-science .ss-fixture-kicker{color:var(--ss-home);font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+.sport-science .ss-fixture-board{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);gap:8px}
+.sport-science .ss-fixture-board b{font-size:clamp(11px,3.2vw,15px);line-height:1.18;text-wrap:balance;overflow-wrap:break-word}
+.sport-science .ss-fixture-board strong{font-size:clamp(20px,5vw,35px);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.sport-science .ss-fixture-meta{display:flex;justify-content:center;gap:8px;color:var(--ss-muted);font-size:11px;font-variant-numeric:tabular-nums}
+.sport-science .ss-fixture-meta span:empty{display:none}
+.sport-science .ss-radar-controls{gap:6px}
+.sport-science .ss-legacy-live>summary{min-height:44px;line-height:1.4;padding:12px 14px;color:var(--ss-muted);border:1px solid var(--ss-line);border-radius:13px;cursor:pointer}
+.sport-science .ss-legacy-live[open]>summary{margin-bottom:10px}
+.sport-science #live .ss-legacy-live:not([open])>*:not(summary){display:none!important}
+@media(max-width:520px){
+ .sport-science .topbar{padding-block:7px!important}
+ .sport-science #miToday .mi-session{display:none}
+ .sport-science #matchModal .sheet{max-height:100dvh;height:100dvh;border-radius:0;border:0}
+ .sport-science .central-cloud-games{grid-template-columns:minmax(0,1fr)}
+ .sport-science .ss-fixture-board strong{font-size:25px}
+ .sport-science .ss-scoreline strong{font-size:38px}
+ .sport-science .ss-scoreline{margin-top:9px}
+}
+@media(max-height:460px){.sport-science #matchModal .ss-top{position:static}}

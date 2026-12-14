@@ -56,3 +56,19 @@ test('PWA precaches visual modules and never intercepts cloud data routes',()=>{
  const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
  assert.match(sw,/"\/sport-science\.mjs"/);assert.match(sw,/m\?js/);assert.match(sw,/u\.pathname\.startsWith\("\/api\/"\)/);
 });
+
+test('agenda groups explicit Guadalajara alias only on the same fixture slot',async()=>{
+ const {groupSportAgenda}=await import('../public/sport-science.mjs');
+ const row={home:'Guadalajara',away:'Cruz Azul',kickoff:'2026-12-14T02:07:00.000Z',competition:null};
+ const alias={...row,home:'Chivas de Guadalajara'};
+ assert.deepEqual(groupSportAgenda([row,alias]),[row]);
+ assert.equal(groupSportAgenda([row,{...alias,kickoff:'2026-12-14T02:12:00.000Z'}]).length,2);
+ assert.equal(groupSportAgenda([row,{...alias,home:'Chivas de Guadalajara Sub-23'}]).length,2);
+ assert.equal(groupSportAgenda([row,{...alias,competition:'Liga feminina'}]).length,2);
+ assert.equal(groupSportAgenda([row,{...alias,home:'Club Deportivo Guadalajara B'}]).length,2);
+});
+test('highlight never asserts current data from a stale list',async()=>{
+ const {sportMatchCard}=await import('../public/sport-science.mjs');
+ const html=sportMatchCard({home:'Time A',away:'Time B',match_key:'game-a',provisional:true},0,{featured:true,stale:true,clock:'85’',score:'0 × 0'});
+ assert.match(html,/ss-featured/);assert.match(html,/Última lista recebida/);assert.match(html,/0 × 0/);assert.doesNotMatch(html,/No feed ao vivo/);
+});

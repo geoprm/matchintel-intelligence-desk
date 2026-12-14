@@ -86,3 +86,26 @@ export function bindSportTabs(node,choose){
  });
  node.querySelectorAll('[data-ss-open]').forEach(button=>button.onclick=()=>choose(button.dataset.ssOpen,true));
 }
+
+// Display-only grouping: no change to fixture IDs or analytical inputs.
+const agendaToken=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+export function groupSportAgenda(rows){
+ const seen=new Set();
+ const key=row=>{
+  const home=agendaToken(row.home),away=agendaToken(row.away),comp=agendaToken(row.competition);
+  if(!row.kickoff||!home||!away)return null;
+  // Verified first-team alias pair only. No substring or phonetic matches.
+  if(['guadalajara','chivas de guadalajara'].includes(home)&&away==='cruz azul'){
+   return JSON.stringify(['guadalajara-cruz-azul',row.kickoff,comp]);
+  }
+  return comp?JSON.stringify([home,away,row.kickoff,comp]):null;
+ };
+ return rows.filter(row=>{const k=key(row);if(!k)return true;if(seen.has(k))return false;seen.add(k);return true;});
+}
+export function sportMatchCard(m,i,opts={}){
+ const stamp=opts.stale?'Última lista recebida':m.phase==='HT'?'Intervalo':'No feed ao vivo';
+ return '<button type="button" class="ss-fixture'+(opts.featured?' ss-featured':'')+
+  '" data-cloud-match="'+i+'" data-cloud-key="'+e(m.match_key)+'"><span class="ss-fixture-kicker">'+e(stamp)+'</span>'+
+  '<span class="ss-fixture-board"><b>'+e(m.home)+'</b><strong>'+e(opts.score??'—')+'</strong><b>'+e(m.away)+'</b></span>'+
+  '<span class="ss-fixture-meta"><span>'+e(m.competition||'')+'</span><span>'+e(opts.clock)+(m.provisional?' · provisório':'')+'</span></span></button>';
+}
