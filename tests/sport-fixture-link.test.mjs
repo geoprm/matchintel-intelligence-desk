@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {groupLiveFixtures} from '../public/sport-fixture-link.mjs';
 import {cloudFixtures,fetchFixtureMeasurement} from '../public/central-live-source.mjs';
 import {agendaTransition} from '../public/sport-agenda.mjs';
-import {renderSport} from '../public/sport-science.mjs';
+import {renderSport,sportMatchCard} from '../public/sport-science.mjs';
 const kickoff='2026-12-14T02:07:00.000Z';
 const make=(id,home,pid,minute,score={home:0,away:0},extra={})=>({
  id,home_team:home,away_team:'Cruz Azul',match_date:'2026-12-13',kickoff,
@@ -81,6 +81,8 @@ test('Espanyol links a two-provider row to 365Scores without guessing who set th
  const integrated={...espanyol,clock:{period:'2H',minute:83}};
  const [e]=link(integrated,espanyol365);
  assert.equal(link(integrated,espanyol365).length,1);
+ assert.match(sportMatchCard(e,0,{clock:'82’'}),/3 fontes identificadas/);
+ assert.match(sportMatchCard(link(espanyol)[0],0,{clock:'81’'}),/^(?!.*fontes identificadas)/);
  assert.equal(e.sourceCount,3);assert.equal(e.clockSource,null);assert.equal(e.minute,83);
  assert.deepEqual(e.detailLinks.map(x=>x.query.providerMatchIds),[espanyol.provider_match_ids,espanyol365.provider_match_ids]);
  assert.match(e.scoreReadings[0].source,/Registro integrado \(espn \+ bbc\)/);

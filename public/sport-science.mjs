@@ -234,7 +234,7 @@ export function sportMatchCard(m,i,opts={}){
  return '<button type="button" class="ss-fixture'+(opts.featured?' ss-featured':'')+
   '" data-cloud-match="'+i+'" data-cloud-key="'+e(m.match_key)+'"><span class="ss-fixture-kicker">'+e(stamp)+'</span>'+
   '<span class="ss-fixture-board"><b>'+e(m.home)+'</b><strong>'+e(opts.score??'—')+'</strong><b>'+e(m.away)+'</b></span>'+
-  '<span class="ss-fixture-meta"><span>'+e(m.competition||(m.linkedIdentity?'2 fontes vinculadas':''))+'</span><span>'+e(opts.clock)+(m.scoreConflict?' · placar divergente':m.provisional?' · provisório':'')+'</span><span class="ss-analyze"><i aria-hidden="true">↗</i> Analisar</span></span></button>';
+  '<span class="ss-fixture-meta"><span>'+e(m.competition||(m.linkedIdentity&&Number.isInteger(m.sourceCount)&&m.sourceCount>=2?m.sourceCount+' fontes identificadas':''))+'</span><span>'+e(opts.clock)+(m.scoreConflict?' · placar divergente':m.provisional?' · provisório':'')+'</span><span class="ss-analyze"><i aria-hidden="true">↗</i> Analisar</span></span></button>';
 }
 
 export function bindGptHandoff(root,match,opts){
