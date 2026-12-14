@@ -1,3 +1,4 @@
+import {gptReading} from "./sport-gpt.mjs";
 import {describeDna,DNA_FIELDS,scenarioStages} from "./sport-dna.mjs";
 import {fields,measurement,onTargetRate} from './central-measurement.mjs';
 
@@ -38,7 +39,7 @@ function card(title,body,cls=''){
  return '<section class="ss-card '+cls+'"><h3>'+e(title)+'</h3>'+body+'</section>';
 }
 function openTab(tab,label){return '<button type="button" class="ss-control" data-ss-open="'+tab+'">'+e(label)+'</button>';}
-function evidence(x,opts){
+function evidence(x,opts,match){
  const historicalQuery=x.replay?.evidence?.source?'<p>Consulta histórica: '+e(x.replay.evidence.source)+' · '+e(x.replay.when)+'.</p>':'';
  const lines=Object.keys(fields).map(id=>{
   const pair=x.raw[id], m=x.measured.fieldMeta?.[id];
@@ -47,8 +48,10 @@ function evidence(x,opts){
   const sourceTime=m?.providerUpdatedAt?'<small>Horário informado pelo provedor: '+e(time(m.providerUpdatedAt))+'</small>':'';
   return '<tr><th scope="row">'+e(fields[id])+'</th><td>'+e(num(pair?.[0],id))+' × '+e(num(pair?.[1],id))+'</td><td>'+e(source||why(x,id))+sourceTime+absentReason+'</td></tr>';
  }).join('');
+ const canExport=!x.replay&&Boolean(gptReading('pro',match,opts));
+ const handoff=canExport?'<section class="ss-gpt"><h4>Revisar nos seus GPTs</h4><p>Copie uma leitura rastreável e cole manualmente no GPT de sua escolha. O app não envia nem pede previsões ao GPT.</p><div><button class="ss-control" type="button" data-gpt-copy="pro">Copiar para MatchIntel Pro</button><button class="ss-control" type="button" data-gpt-copy="sniper">Copiar para Sniper</button></div><p role="status" data-gpt-status></p></section>':'';
  return card('Origem de cada informação','<p>Uma fonte válida pode preencher um campo. Duas fontes diferentes em campos distintos não significam consenso.</p><p>'+e(opts.listAt?'Lista consultada em '+time(opts.listAt)+'. Esse é o horário da consulta do placar, não da medição estatística.':'O horário individual do placar não foi informado.')+'</p>'+historicalQuery+
- '<table class="ss-evidence"><caption>Métricas e origem da observação</caption><thead><tr><th>Campo</th><th>Casa × Fora</th><th>Fonte, horário ou motivo</th></tr></thead><tbody>'+lines+'</tbody></table>');
+ '<table class="ss-evidence"><caption>Métricas e origem da observação</caption><thead><tr><th>Campo</th><th>Casa × Fora</th><th>Fonte, horário ou motivo</th></tr></thead><tbody>'+lines+'</tbody></table>'+handoff);
 }
 const scenarios=[
  ['corners','Escanteios no fim do tempo','Janelas do motor: 30’–45’ e 70’–90’. Leituras de interesse aos 35’ e aos 85’: ao menos 1 ou 2 escanteios até o apito do tempo.'],
@@ -106,7 +109,7 @@ export function renderSport(match,opts={}){
  if(selected==='stats')body=card('Comparação do jogo','<p>Totais do jogo disponíveis na fonte. Sem recorte confirmado por tempo.</p><div class="ss-metrics">'+Object.keys(fields).map(id=>metric(x,id)).join('')+'</div>')+card('Chutes no alvo','<p>'+(rate.value==null?'— · '+e(rate.reason):'<strong>'+e(fmt.format(rate.value))+'%</strong> · '+e(rate.target)+' no alvo em '+e(rate.total)+' finalizações. Taxa observada, não é previsão.')+'</p>');
  else if(selected==='pitch')body=card('Campo inteligente','<div class="ss-state"><strong>Mapa indisponível nesta leitura</strong><p>A fonte não entregou coordenadas validadas para desenhar finalizações. Os totais continuam em Estatísticas.</p>'+openTab('stats','Ver estatísticas')+'</div>');
  else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([id,q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p><small>'+e(stages[id]??'Sem previsão publicada')+'</small></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
- else if(selected==='evidence')body=evidence(x,opts);
+ else if(selected==='evidence')body=evidence(x,opts,match);
  else body=dnaCard(match,opts,x)+'<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
  return '<div class="ss-central"><div class="ss-top"><header class="ss-board"><div class="ss-board-meta"><b>'+e(match.competition||'Central da Partida')+'</b><span>'+e(status)+'</span></div><div class="ss-scoreline"><span>'+e(match.home)+'</span><strong>'+e(opts.score??'—')+'</strong><span>'+e(match.away)+'</span></div><p class="ss-clock">'+e(opts.minute??'—')+'</p><p class="ss-stamp"><b>'+e(label)+'</b>'+(stamp?' · '+e(stamp):'')+'</p></header>'+
  '<div class="ss-tabs" role="tablist" aria-label="Áreas da partida">'+Object.entries(SPORT_TABS).map(([id,name])=>'<button type="button" role="tab" id="'+tabId(id)+'" data-ss-tab="'+id+'" aria-selected="'+(id===selected)+'" aria-controls="ss-panel-'+id+'" tabindex="'+(id===selected?'0':'-1')+'">'+e(name)+'</button>').join('')+'</div></div>'+
@@ -144,4 +147,17 @@ export function sportMatchCard(m,i,opts={}){
   '" data-cloud-match="'+i+'" data-cloud-key="'+e(m.match_key)+'"><span class="ss-fixture-kicker">'+e(stamp)+'</span>'+
   '<span class="ss-fixture-board"><b>'+e(m.home)+'</b><strong>'+e(opts.score??'—')+'</strong><b>'+e(m.away)+'</b></span>'+
   '<span class="ss-fixture-meta"><span>'+e(m.competition||'')+'</span><span>'+e(opts.clock)+(m.provisional?' · provisório':'')+'</span></span></button>';
+}
+
+export function bindGptHandoff(root,match,opts){
+ root.querySelectorAll('[data-gpt-copy]').forEach(button=>button.addEventListener('click',async()=>{
+  const status=root.querySelector('[data-gpt-status]'), t=gptReading(button.dataset.gptCopy,match,{...opts,now:Date.now()});
+  if(!t){if(status)status.textContent='A leitura perdeu a validade. Aguarde uma medição nova.';return;}
+  try{await navigator.clipboard.writeText(t);if(status)status.textContent='Leitura copiada. Você escolhe em qual GPT colar.';}
+  catch{
+   const previous=root.querySelector('[data-gpt-manual]');if(previous)previous.remove();
+   const area=document.createElement('textarea');area.readOnly=true;area.setAttribute('aria-label','Leitura para copiar');area.dataset.gptManual='1';area.rows=6;area.value=t;
+   status?.after(area);area.focus();area.select();if(status)status.textContent='Selecione e copie a leitura abaixo.';
+  }
+ }));
 }

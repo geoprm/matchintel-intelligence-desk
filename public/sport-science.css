@@ -130,3 +130,7 @@
 .ss-dna-plot .ss-evidence thead th{width:auto}
 .sport-science .ss-tickets{margin-block:18px 28px}
 .sport-science .ss-tickets>summary{border-radius:15px;background:#19251e;color:var(--ss-text);letter-spacing:-.015em}
+.ss-gpt{border-top:1px solid var(--ss-line);padding-top:10px;margin-top:16px}
+.ss-gpt h4{font-size:16px;margin:0 0 6px}
+.ss-gpt>div{display:flex;flex-wrap:wrap;gap:6px}
+.ss-gpt textarea{display:block;width:100%;max-width:100%;background:var(--ss-raise);color:var(--ss-text);border:1px solid var(--ss-line);padding:7px}

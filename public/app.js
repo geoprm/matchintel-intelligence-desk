@@ -1,7 +1,7 @@
-import {retainDnaSamples} from "./sport-dna.mjs";
+import {retainDnaSamples,describeDna} from "./sport-dna.mjs";
 import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
-import {renderSport,sportEnabled,bindSportTabs,groupSportAgenda,sportMatchCard,disposeDnaPlot,bindDnaPlot} from "./sport-science.mjs";
+import {renderSport,sportEnabled,bindSportTabs,groupSportAgenda,sportMatchCard,disposeDnaPlot,bindDnaPlot,bindGptHandoff} from "./sport-science.mjs";
 import {cases as centralCases} from "./central-replays.mjs";
 
 const SUPABASE_URL = "https://tkzfkkqcgmzqjfcokrws.supabase.co";
@@ -865,6 +865,13 @@ function updateCloudDetail(m,initial=false){
  const active=panel.contains(document.activeElement)?document.activeElement?.id:null;
  if(sport)disposeDnaPlot(panel);
  panel.innerHTML=cloudDetailMarkup(m);
+ if(sport){
+  const detail=cloudDetail;
+  const data={...m,stats:{_matchintel:{measurement:detail?.measurement}},statConflicts:detail?.statConflicts};
+  const opts={listAt:cloudList.seenAt?.toISOString(),listStatus:detail?.listStatus,
+   dna:describeDna(recentDna.get(m.match_key)??[],detail?.measurement,{phase:m.phase,listStale:!!detail?.listStatus,conflicts:detail?.statConflicts})};
+  bindGptHandoff(panel,data,opts);
+ }
  if(sport)bindDnaPlot(panel,open=>{if(cloudDetail?.key===m.match_key)cloudDetail.dnaPlotOpen=open;});
  panel.querySelector('#central-refresh-stats')?.addEventListener('click',()=>readCloudDetails(m));
  if(sport)bindSportTabs(panel,tab=>{

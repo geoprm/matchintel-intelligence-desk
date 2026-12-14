@@ -1,4 +1,4 @@
-const CACHE="matchintel-shell-sportscience-20261214-5";
+const CACHE="matchintel-shell-sportscience-20261214-6";
 const ASSETS=[
   "/",
   "/index.html",
@@ -28,7 +28,8 @@ const ASSETS=[
   "/p32f8-pwa-update.js?v=32f8",
   "/app.js","/sport-science.css","/sport-science.mjs",
   "/sport-science-secondary.css",
-  "/sport-dna.mjs","/central-partida.css","/central-partida.mjs","/central-measurement.mjs","/central-replays.mjs","/central-live-source.mjs",
+  "/sport-dna.mjs",
+  "/sport-gpt.mjs","/central-partida.css","/central-partida.mjs","/central-measurement.mjs","/central-replays.mjs","/central-live-source.mjs",
   "/daily-tickets.js",
   "/ticket-execution-center.js?v=25.0.0",
   "/settlement-bankroll.js?v=25.0.0",
