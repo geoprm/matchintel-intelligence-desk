@@ -134,3 +134,22 @@ test('Radar searches only loaded fixtures by accent-insensitive team and competi
  assert.equal(searchSportFixtures(fixtures,' '),fixtures);
  assert.deepEqual(searchSportFixtures(fixtures,'desconhecido'),[]);
 });
+
+test('Stats and Evidence show time and values individually without treating disagreement as a measured total',()=>{
+ const row=(source,sourceFixture,minute,pair,observedAt)=>({source,sourceFixture,minute,pair,observedAt,period:'2H'});
+ const disputed={...match,statConflicts:{corners:'Fontes divergentes'},conflictReadings:{corners:[
+  row('espn','id <danger>',90,[12,0],at),row('365scores','5',96,[11,null],before)
+ ]}};
+ for(const tab of ['stats','evidence']){
+  const html=render(tab,disputed,{detailState:{}});
+  assert.match(html,/Leituras divergentes por fonte/);
+  assert.match(html,/espn<\/strong>: 12 × 0.*90’.*15:00:00.*id &lt;danger&gt;/);
+  assert.match(html,/365scores<\/strong>: 11 × —.*96’.*14:59:52/);
+  assert.doesNotMatch(html,/<danger>/);
+  const expired=render(tab,disputed,{now:t+180001});
+  assert.match(expired,/fora da janela de 3 minutos/);
+  assert.doesNotMatch(expired,/12 × 0/);
+ }
+ assert.doesNotMatch(render('overview',disputed),/12 × 0/);
+ assert.doesNotMatch(render('scenarios',disputed),/12 × 0/);
+});

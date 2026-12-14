@@ -24,7 +24,7 @@ const feed={mode:'live',simulated:false,liveAvailable:2,matches:[
 test('cloud listing opens independently of local gateway and preserves measured 0',async()=>{const r=await fetchCloudFixtures(async path=>{assert.equal(path,'/api/live-intelligence-fixtures');return new Response(JSON.stringify(feed));});assert.equal(r.reported,2);assert.equal(r.fixtures.length,2);assert.equal(r.fixtures[0].home_score,0);assert.equal(r.fixtures[0].minute,0);assert.equal(r.fixtures[0].provisional,true);assert.equal(r.fixtures[1].phase,'HT');assert.equal(r.fixtures[1].home_score,null);assert.equal(measurement(r.fixtures[0],t).state,'missing');});
 test('cloud listing differentiates genuine empty, a fetch error and simulation',async()=>{assert.deepEqual(cloudFixtures({...feed,liveAvailable:0,matches:[]}),{fixtures:[],reported:0,upcoming:[],hasMore:false});assert.throws(()=>cloudFixtures({...feed,simulated:true}));await assert.rejects(fetchCloudFixtures(async()=>new Response('',{status:503})));});
 
-import {readCloudMeasurement,fetchFixtureMeasurement} from '../public/central-live-source.mjs';
+import {readCloudMeasurement,fetchFixtureMeasurement,mergeConflictEvidence} from '../public/central-live-source.mjs';
 const fixture={fixtureId:'abc',query:{providerMatchIds:{'365scores':'5',espn:'8'}}};
 const snapshot={provider:'365scores',providerMatchId:'5',observedAt:new Date(t).toISOString(),status:'LIVE',clock:{minute:35,period:'1H'},metricScopes:{corners:'MATCH',shots:'MATCH',shotsOnTarget:'MATCH',xg:'PERIOD'},metrics:{corners:{home:1,away:0},shots:{home:4,away:5},shotsOnTarget:{home:2,away:2},xg:{home:4,away:4}}};
 const cloudData=s=>({mode:'live',simulated:false,evidence:{snapshots:s}});
@@ -107,4 +107,30 @@ test('an old valid metric is never shown as valid after a conflict on that metri
  assert.equal(d.values.corners,undefined);assert.equal(d.values.sot,undefined);
  assert.equal(onTargetRate(d.values,d.fieldMeta).value,null);
  assert.deepEqual(d.values.shots,[2,1]);
+});
+
+test('linked disagreement preserves verified readings, separate clocks and measured zero',()=>{
+ const seen=(provider,providerMatchId,minute,delay,metrics)=>({provider,providerMatchId,status:'LIVE',
+  observedAt:new Date(t-delay).toISOString(),clock:{minute,period:'2H'},metrics,
+  metricScopes:Object.fromEntries(Object.keys(metrics).map(field=>[field,'MATCH']))});
+ const evidence=readCloudMeasurement(cloudData([
+  seen('espn','8',90,500,{corners:{home:12,away:0}}),
+  seen('365scores','5',96,1500,{corners:{home:11,away:0},xg:{home:1.73,away:1.22}}),
+  seen('bbc','6',90,2000,{corners:{home:12,away:0}}),
+  seen('bbc','wrong',96,0,{corners:{home:42,away:0}})
+ ]),{...fixture,query:{providerMatchIds:{...fixture.query.providerMatchIds,bbc:'6'}},detailLinks:[{},{}]},t);
+ assert.equal(evidence.measurement.fields.corners,undefined);
+ assert.deepEqual(evidence.measurement.fields.xg,[1.73,1.22]);
+ assert.deepEqual(evidence.conflictReadings.corners.map(r=>[r.source,r.sourceFixture,r.minute,r.pair,r.observedAt]),
+  [['espn','8',90,[12,0],new Date(t-500).toISOString()],['365scores','5',96,[11,0],new Date(t-1500).toISOString()],['bbc','6',90,[12,0],new Date(t-2000).toISOString()]]);
+});
+test('a failed or partial refresh cannot clear a disputed statistic',()=>{
+ const saved={statConflicts:{corners:'diff'},conflictReadings:{corners:[{source:'espn',observedAt:new Date(t).toISOString()}]}};
+ assert.deepEqual(mergeConflictEvidence(saved,{reason:'offline'}),saved);
+ assert.deepEqual(mergeConflictEvidence(saved,{measurement:{fields:{xg:[0,1]}}}),saved);
+ const next=at=>({measurement:{fields:{corners:[0,0]},fieldMeta:{corners:{observedAt:new Date(at).toISOString()}}}});
+ assert.deepEqual(mergeConflictEvidence(saved,next(t)),saved);
+ assert.deepEqual(mergeConflictEvidence(saved,next(t-1000)),saved);
+ assert.deepEqual(mergeConflictEvidence(saved,next(t+1000)),{statConflicts:{},conflictReadings:{}});
+ assert.ok(saved.statConflicts.corners);
 });

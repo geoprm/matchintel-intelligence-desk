@@ -2,7 +2,7 @@ import {groupLiveFixtures} from "./sport-fixture-link.mjs";
 import {agendaKey,agendaTransition,agendaKickoff,renderAgendaGame} from "./sport-agenda.mjs";
 import {bindLocalQuestions} from "./sport-questions.mjs";
 import {retainDnaSamples,describeDna} from "./sport-dna.mjs";
-import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
+import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,mergeConflictEvidence,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
 import {renderSport,sportEnabled,bindSportTabs,groupSportAgenda,radarSearchActive,searchSportFixtures,sportMatchCard,disposeDnaPlot,bindDnaPlot,bindGptHandoff} from "./sport-science.mjs";
 import {cases as centralCases} from "./central-replays.mjs";
@@ -898,10 +898,10 @@ function renderCloudAgenda(rows,searching=false){
 let cloudDetail=null,detailFetch=null,detailRetryAfter=0;
 const recentDna=new Map(); // session only, capped, no extra calls
 function recordDna(key,reading){
- if(!reading.measurement)return;
+ if(!reading.measurement&&!Object.keys(reading.statConflicts??{}).length)return;
  const history=retainDnaSamples(recentDna.get(key)??[],reading.measurement,reading.statConflicts);
- if(!history.length)return;
- recentDna.delete(key);recentDna.set(key,history);
+ recentDna.delete(key);
+ if(!history.length)return;recentDna.set(key,history);
  if(recentDna.size>8)recentDna.delete(recentDna.keys().next().value);
 }
 function presentAgendaGame(pre,{error=cloudList.error,listed=true}={}){
@@ -922,7 +922,7 @@ function openAgendaGame(row){
 }
 function cloudDetailMarkup(m){
  const x=cloudDetail?.key===m.match_key?cloudDetail:null;
- const mm={...m,stats:{_matchintel:{measurement:x?.measurement}},statConflicts:x?.statConflicts,statsReason:x?.reason};
+ const mm={...m,stats:{_matchintel:{measurement:x?.measurement}},statConflicts:x?.statConflicts,conflictReadings:x?.conflictReadings,statsReason:x?.reason};
  const label=[m.competition,m.provisional?'Placar provisório':'Live Intelligence na nuvem',x?.listStatus].filter(Boolean).join(' · ');
  const opts={minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x?{...x,autoMode:navigator.connection?.saveData?'manual':x.listStatus?'paused':'auto'}:null,tab:x?.tab,dnaSamples:recentDna.get(m.match_key)??[],provisional:m.provisional,linkedIdentity:m.linkedIdentity,clockSource:m.clockSource,scoreConflict:m.scoreConflict,listAt:cloudList.seenAt?.toISOString(),listStatus:x?.listStatus};
  return sport?renderSport(mm,opts):renderCentral(mm,opts);
@@ -968,8 +968,9 @@ async function readCloudDetails(m,manual=true){
   if(ctrl.signal.aborted||cloudList.selected!==m.match_key||cloudDetail?.key!==m.match_key)return;
   if(x.retryAfter)detailRetryAfter=Date.now()+(x.retryAfterMs??LIVE_STATS_FAILURE_MS);
   cloudDetail.failures=x.measurement?0:1;
-  if(sport)recordDna(m.match_key,x);
-  Object.assign(cloudDetail,{reason:null},x);
+  const conflict=mergeConflictEvidence(cloudDetail,x);
+  if(sport)recordDna(m.match_key,{...x,...conflict});
+  Object.assign(cloudDetail,{reason:null},x,conflict);
   // A failed/empty consultation does not replace the timestamp of the last observation.
  }catch{
   if(ctrl.signal.aborted||cloudList.selected!==m.match_key||cloudDetail?.key!==m.match_key)return;

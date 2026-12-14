@@ -76,7 +76,7 @@ export function readCloudMeasurement(data,match,now=Date.now()){
   return [{schema:1,source:s.provider,sourceFixture:s.providerMatchId,observedAt:new Date(t).toISOString(),providerUpdatedAt:typeof s.providerUpdatedAt==='string'&&Number.isFinite(Date.parse(s.providerUpdatedAt))?s.providerUpdatedAt:null,minute:count(s.clock?.minute),period:s.clock?.period,fields,kind:'provider_snapshot'}];
  });
  if(!obs.length)return {reason:'As fontes não entregaram uma medição válida e recente para este jogo.'};
- const fields={},fieldMeta={},statConflicts={};
+ const fields={},fieldMeta={},statConflicts={},conflictReadings={};
  for(const key of Object.values(fieldMap)){
   const reports=obs.filter(e=>e.fields[key]);
   if(!reports.length)continue;
@@ -87,15 +87,22 @@ export function readCloudMeasurement(data,match,now=Date.now()){
   if(disagree){
    const reading=x=>x.source+' · '+x.minute+'’ · '+x.fields[key].map(n=>n??'—').join(' × ');
    statConflicts[key]=match.detailLinks?'Leituras diferentes: '+reading(first)+'; '+reading(disagree)+'. Sem valor unificado.':'Fontes divergiram na mesma janela de observação.';
+   const bySource=new Map();
+   for(const r of [first,disagree,...comparable]){
+    if(bySource.has(r.source))continue;
+    bySource.set(r.source,{source:r.source,sourceFixture:r.sourceFixture,period:r.period,
+     minute:r.minute,observedAt:r.observedAt,providerUpdatedAt:r.providerUpdatedAt,pair:r.fields[key]});
+   }
+   conflictReadings[key]=[...bySource.values()];
    continue;
   }
   fields[key]=value;
   fieldMeta[key]={source:first.source,sourceFixture:first.sourceFixture,observedAt:first.observedAt,providerUpdatedAt:first.providerUpdatedAt,minute:first.minute,period:first.period};
  }
- if(!Object.keys(fields).length)return {reason:'As fontes divergem nos campos medidos.',statConflicts};
+ if(!Object.keys(fields).length)return {reason:'As fontes divergem nos campos medidos.',statConflicts,conflictReadings};
  const fieldStamps=Object.values(fieldMeta),newest=fieldStamps.slice().sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt))[0];
  const sourceCount=new Set(fieldStamps.map(x=>x.source)).size;
- return {measurement:{...newest,schema:1,source:sourceCount===1?newest.source:'Múltiplas fontes',sourceFixture:sourceCount===1?newest.sourceFixture:null,fields,fieldMeta,sourceCount,kind:'provider_snapshot'},statConflicts};
+ return {measurement:{...newest,schema:1,source:sourceCount===1?newest.source:'Múltiplas fontes',sourceFixture:sourceCount===1?newest.sourceFixture:null,fields,fieldMeta,sourceCount,kind:'provider_snapshot'},statConflicts,conflictReadings};
 
 }
 export const LIVE_STATS_AUTO_MS=90000;
@@ -110,6 +117,19 @@ export function retryAfterMs(value,now=Date.now()){
  if(typeof value!=='string'||!value.trim())return LIVE_STATS_FAILURE_MS;
  const ms=/^\d+$/.test(value.trim())?Number(value)*1000:Date.parse(value)-now;
  return Number.isFinite(ms)?Math.max(LIVE_STATS_FAILURE_MS,ms):LIVE_STATS_FAILURE_MS;
+}
+// A new scoreboard or unrelated metric cannot resolve a previous field conflict.
+export function mergeConflictEvidence(previous,reading){
+ const statConflicts={...previous.statConflicts,...reading.statConflicts};
+ const conflictReadings={...previous.conflictReadings,...reading.conflictReadings};
+ for(const field of Object.keys(reading.measurement?.fields??{})){
+  if(reading.statConflicts?.[field])continue;
+  const prior=previous.conflictReadings?.[field];
+  const observed=Date.parse(reading.measurement.fieldMeta?.[field]?.observedAt);
+  if(prior?.length&&(!Number.isFinite(observed)||prior.some(r=>Date.parse(r.observedAt)>=observed)))continue;
+  delete statConflicts[field];delete conflictReadings[field];
+ }
+ return {statConflicts,conflictReadings};
 }
 async function fetchOneFixture(match,fetcher,signal){
  const r=await fetcher('/api/live-intelligence-match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({matchId:match.fixtureId,query:match.query}),cache:'no-store',signal});

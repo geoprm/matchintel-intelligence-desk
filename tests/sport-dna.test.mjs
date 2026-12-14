@@ -64,3 +64,12 @@ test('time chart is only offered with three observed points and preserves a text
  assert.match(render(h),/<caption>Medições de Escanteios/);
  assert.doesNotMatch(render(h.filter(x=>x.minute!==82)),/data-points=/);
 });
+
+test('a conflict with no usable metrics resets only the affected trend',()=>{
+ let history=retainDnaSamples([],m(80,[4,2],5),{},now-300000);
+ history=retainDnaSamples(history,m(80,[2,1],5,{field:'sot'}),{},now-300000);
+ history=retainDnaSamples(history,undefined,{corners:'diff'},now-180000);
+ history=retainDnaSamples(history,m(85,[6,3]),{},now);
+ assert.deepEqual(history.map(p=>[p.field,p.minute]),[['sot',80],['corners',85]]);
+ assert.deepEqual(describeDna(history,m(85,[6,3]),{now,phase:'2H'}),[]);
+});

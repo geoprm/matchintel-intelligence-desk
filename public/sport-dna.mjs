@@ -6,7 +6,7 @@ const FRESH_MS=180_000, WINDOW_MS=15*60_000;
 export const DNA_MIN_WINDOW=3,DNA_MAX_WINDOW=10;
 const timeOf=value=>typeof value==='string'?Date.parse(value):NaN;
 export function retainDnaSamples(previous,measurement,conflicts={},now=Date.now()){
- const kept=previous.filter(p=>now-p.at<=WINDOW_MS&&p.at<=now+30000);
+ const kept=previous.filter(p=>!conflicts?.[p.field]&&now-p.at<=WINDOW_MS&&p.at<=now+30000);
  if(measurement?.kind!=='provider_snapshot')return kept;
  for(const [field,pair] of Object.entries(measurement.fields??{})){
   const m=measurement.fieldMeta?.[field],at=timeOf(m?.observedAt);

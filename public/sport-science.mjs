@@ -3,7 +3,7 @@ import {TOPICS} from "./sport-questions.mjs";
 import {readMatch} from "./sport-reading.mjs";
 import {gptReading} from "./sport-gpt.mjs";
 import {describeDna,DNA_FIELDS,scenarioStages} from "./sport-dna.mjs";
-import {fields,measurement} from './central-measurement.mjs';
+import {fields,measurement,TTL} from './central-measurement.mjs';
 
 export const SPORT_TABS={overview:'Visão geral',stats:'Estatísticas',pitch:'Campo',scenarios:'Cenários',evidence:'Evidências'};
 export function sportEnabled(search,{defaultEnabled=false}={}){
@@ -27,10 +27,10 @@ export function sportTabKey(current,key){
 function view(match,options){
  const measured=measurement(match,options.now),replay=options.replay;
  const raw=replay?replay.evidence?.values??{}:measured.state==='fresh'?measured.values:{};
- return {measured,replay,raw,conflicts:match.statConflicts??{},coverage:Object.keys(raw).length};
+ return {measured,replay,raw,conflicts:match.statConflicts??{},conflictReadings:replay?{}:match.conflictReadings??{},now:options.now??Date.now(),coverage:Object.keys(raw).length};
 }
 function why(x,id){
- if(x.conflicts[id])return x.conflicts[id];
+ if(x.conflicts[id])return x.conflictReadings[id]?.length?'Fontes divergentes. Sem valor unificado.':x.conflicts[id];
  if(x.replay&&!x.coverage)return x.replay.evidence?.reason??'Sem evidência neste replay.';
  if(x.measured.state==='stale'||x.measured.expired?.[id])return 'Medição fora da janela de validade.';
  return 'Não informado pela fonte.';
@@ -91,8 +91,25 @@ function readingCard(match,opts){
   e(r.stages.halftime.startsWith('Critério')||r.stages.halftime.startsWith('Prévia')?r.stages.halftime+'. ':'')+'Não há probabilidade validada para esta leitura.</p>'+
   '<div class="ss-reading-actions">'+openTab('scenarios','Ver cenários')+openTab('evidence','Conferir fontes')+'</div>','ss-reading');
 }
+function conflictingReadings(x){
+ const sections=Object.keys(fields).flatMap(id=>{
+  const readings=x.conflicts[id]&&x.conflictReadings[id];
+  if(!Array.isArray(readings)||readings.length<2)return [];
+  const fresh=readings.every(r=>{const at=Date.parse(r.observedAt);return Number.isFinite(at)&&at<=x.now+30000&&x.now-at<=TTL});
+  const items=fresh?'<ul>'+readings.map(r=>{
+   const phase=({'1H':'1º tempo',HT:'Intervalo','2H':'2º tempo',ET:'Prorrogação',P:'Pênaltis',FT:'Encerrado'})[r.period];
+   return '<li><strong>'+e(r.source)+'</strong>: '+e(r.pair.map(n=>num(n,id)).join(' × '))+
+    '<br><small>'+e([phase,Number.isInteger(r.minute)?r.minute+'’':'Minuto não informado'].filter(Boolean).join(' · '))+
+    ' · Observado às '+e(time(r.observedAt))+' (Bahia)'+
+    '<br>Jogo na fonte: '+e(r.sourceFixture)+(r.providerUpdatedAt?'<br>Horário informado pelo provedor: '+e(time(r.providerUpdatedAt))+' (Bahia)':'')+
+    '</small></li>';
+  }).join('')+'</ul>':'<p>Medições fora da janela de 3 minutos. Atualize as estatísticas para comparar.</p>';
+  return ['<section data-conflict-field="'+id+'"><h4>'+e(fields[id])+'</h4>'+items+'</section>'];
+ });
+ return sections.length?card('Leituras divergentes por fonte','<p>Casa × fora. São observações separadas, não um consenso. Os relógios podem usar critérios diferentes nos acréscimos. Estes números não entram no resumo, no DNA nem em alertas.</p>'+sections.join(''),'ss-conflict-readings'):'';
+}
 function evidence(x,opts,match){
- const joined=opts.linkedIdentity?'<p>Uma partida, duas origens: '+e(opts.linkedIdentity)+'. Cada campo mantém provedor, minuto e hora.</p>':'';
+ const joined=opts.linkedIdentity?'<p>Uma partida, origens vinculadas: '+e(opts.linkedIdentity)+'. Cada campo mantém provedor, minuto e hora.</p>':'';
  const scoreReadings=match.scoreReadings?.length?'<p><b>Placar na lista por fonte:</b> '+match.scoreReadings.map(r=>
   e(r.source)+' · '+e(Number.isInteger(r.minute)?r.minute+'’':'minuto não informado')+' · '+e(num(r.home)+' × '+num(r.away))).join('; ')+'.</p>':'';
  const historicalQuery=x.replay?.evidence?.source?'<p>Consulta histórica: '+e(x.replay.evidence.source)+' · '+e(x.replay.when)+'.</p>':'';
@@ -106,7 +123,7 @@ function evidence(x,opts,match){
  const canExport=!x.replay&&Boolean(gptReading('pro',match,opts));
  const handoff=canExport?'<section class="ss-gpt"><h4>Revisar nos seus GPTs</h4><p>Copie uma leitura rastreável e cole manualmente no GPT de sua escolha. O app não envia nem pede previsões ao GPT.</p><div><button class="ss-control" type="button" data-gpt-copy="pro">Copiar para MatchIntel Pro</button><button class="ss-control" type="button" data-gpt-copy="sniper">Copiar para Sniper</button></div><p role="status" data-gpt-status></p></section>':'';
  return card('Origem de cada informação','<p>Uma fonte válida pode preencher um campo. Duas fontes diferentes em campos distintos não significam consenso.</p><p>'+e(opts.listAt?'Lista consultada em '+time(opts.listAt)+'. Esse é o horário da consulta do placar, não da medição estatística.':'O horário individual do placar não foi informado.')+'</p>'+joined+scoreReadings+historicalQuery+
- '<table class="ss-evidence"><caption>Métricas e origem da observação</caption><thead><tr><th>Campo</th><th>Casa × Fora</th><th>Fonte, horário ou motivo</th></tr></thead><tbody>'+lines+'</tbody></table>'+handoff);
+ '<table class="ss-evidence"><caption>Métricas e origem da observação</caption><thead><tr><th>Campo</th><th>Casa × Fora</th><th>Fonte, horário ou motivo</th></tr></thead><tbody>'+lines+'</tbody></table>'+handoff)+conflictingReadings(x);
 }
 const scenarios=[
  ['corners','Escanteios no fim do tempo','Janelas do motor: 30’–45’ e 70’–90’. Leituras de interesse aos 35’ e aos 85’: ao menos 1 ou 2 escanteios até o apito do tempo.'],
@@ -165,7 +182,7 @@ export function renderSport(match,opts={}){
  if(selected==='stats'){
   const liveDetail=opts.detailState&&!xReplay;
   const rest=Object.keys(fields).filter(id=>!liveDetail||!['shots','sot','offTarget','blocked','xg'].includes(id));
-  body=(xReplay?'':shotsCard(match,opts))+card(liveDetail?'Posse, escanteios e disciplina':'Comparação do jogo','<p>Totais do jogo disponíveis na fonte. A contagem de ataques depende do provedor e não mede pressão por si só.</p><div class="ss-metrics">'+rest.map(id=>metric(x,id)).join('')+'</div>');
+  body=conflictingReadings(x)+(xReplay?'':shotsCard(match,opts))+card(liveDetail?'Posse, escanteios e disciplina':'Comparação do jogo','<p>Totais do jogo disponíveis na fonte. A contagem de ataques depende do provedor e não mede pressão por si só.</p><div class="ss-metrics">'+rest.map(id=>metric(x,id)).join('')+'</div>');
  }
  else if(selected==='pitch')body=card('Campo inteligente','<div class="ss-state"><strong>Mapa indisponível nesta leitura</strong><p>A fonte não entregou coordenadas validadas para desenhar finalizações. Os totais continuam em Estatísticas.</p>'+openTab('stats','Ver estatísticas')+'</div>');
  else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([id,q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p><small>'+e(stages[id]??'Sem previsão publicada')+'</small></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
