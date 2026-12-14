@@ -1,3 +1,4 @@
+import {bindLocalQuestions} from "./sport-questions.mjs";
 import {retainDnaSamples,describeDna} from "./sport-dna.mjs";
 import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
@@ -697,7 +698,7 @@ function showCentral(){
 }
 function closeCentral(){
  const cloudKey=cloudList.selected;
- $("#matchModal").classList.add("hidden");if(sport)disposeDnaPlot($("#matchDetail"));if(sport)document.documentElement.classList.remove("ss-central-open");centralKey=null;cloudList.selected=null;detailFetch?.abort();
+ $("#matchModal").classList.add("hidden");if(sport)disposeDnaPlot($("#matchDetail"));if(sport)document.documentElement.classList.remove("ss-central-open");centralKey=null;cloudList.selected=null;detailFetch?.abort();cloudDetail=null;$("#matchDetail").querySelector(".ss-questions")?.remove();
  const fallback=cloudKey?$$('.screen.active [data-cloud-match]').find(b=>b.dataset.cloudKey===cloudKey):null;
  (centralOpener?.isConnected?centralOpener:fallback??$('.screen.active [data-cloud-reload]'))?.focus();
 }
@@ -705,7 +706,7 @@ document.addEventListener("keydown",e=>{
  const m=$("#matchModal");if(m.classList.contains("hidden"))return;
  if(e.key==="Escape"){e.preventDefault();closeCentral();}
  if(e.key==="Tab"){
- const buttons=[...m.querySelectorAll('button:not([disabled]),a[href],summary,[role="tabpanel"][tabindex="0"]')].filter(x=>x.tabIndex>=0&&!x.closest('[hidden]'));
+ const buttons=[...m.querySelectorAll('button:not([disabled]),a[href],summary,#ss-question-text,[role="tabpanel"][tabindex="0"]')].filter(x=>x.tabIndex>=0&&!x.closest('[hidden]'));
  if(buttons.length===1||(e.shiftKey&&document.activeElement===buttons[0])||(!e.shiftKey&&document.activeElement===buttons.at(-1))){e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0])?.focus();}
  }
 });
@@ -863,6 +864,8 @@ function updateCloudDetail(m,initial=false){
  if(cloudDetail?.key===m.match_key)cloudDetail.match=m;
  const panel=$("#matchDetail");
  const active=panel.contains(document.activeElement)?document.activeElement?.id:null;
+ const oldInput=!initial&&sport&&cloudDetail?.tab==='overview'?panel.querySelector('#ss-question-text'):null;
+ const draft=oldInput?{value:oldInput.value,start:oldInput.selectionStart,end:oldInput.selectionEnd}:null;
  if(sport)disposeDnaPlot(panel);
  panel.innerHTML=cloudDetailMarkup(m);
  if(sport){
@@ -871,6 +874,7 @@ function updateCloudDetail(m,initial=false){
   const opts={listAt:cloudList.seenAt?.toISOString(),listStatus:detail?.listStatus,
    dna:describeDna(recentDna.get(m.match_key)??[],detail?.measurement,{phase:m.phase,listStale:!!detail?.listStatus,conflicts:detail?.statConflicts})};
   bindGptHandoff(panel,data,opts);
+  if(detail)bindLocalQuestions(panel,data,{...opts,dnaSamples:recentDna.get(m.match_key)??[],provisional:m.provisional},detail,draft);
  }
  if(sport)bindDnaPlot(panel,open=>{if(cloudDetail?.key===m.match_key)cloudDetail.dnaPlotOpen=open;});
  panel.querySelector('#central-refresh-stats')?.addEventListener('click',()=>readCloudDetails(m));
@@ -878,7 +882,8 @@ function updateCloudDetail(m,initial=false){
   cloudDetail.tab=tab;updateCloudDetail(m);
   panel.closest('.sheet').scrollTop=0;panel.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
  });
- if(active)Array.from(panel.querySelectorAll('[id]')).find(node=>node.id===active&&node.tabIndex>=0&&!node.closest('[hidden]'))?.focus({preventScroll:true});
+ if(active)Array.from(panel.querySelectorAll('[id]')).find(node=>node.id===active&&!node.closest('[hidden]')&&(node.tabIndex>=0||active==='ss-local-answer'))?.focus({preventScroll:true});
+ if(draft&&active==='ss-question-text')panel.querySelector('#ss-question-text')?.setSelectionRange(draft.start,draft.end);
  if(initial){showCentral();panel.closest('.sheet').scrollTop=0;readCloudDetails(m);}
 }
 async function readCloudDetails(m,manual=true){

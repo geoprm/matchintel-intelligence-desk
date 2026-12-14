@@ -1,3 +1,4 @@
+import {TOPICS} from "./sport-questions.mjs";
 import {readMatch} from "./sport-reading.mjs";
 import {gptReading} from "./sport-gpt.mjs";
 import {describeDna,DNA_FIELDS,scenarioStages} from "./sport-dna.mjs";
@@ -26,7 +27,7 @@ function view(match,options){
 }
 function why(x,id){
  if(x.conflicts[id])return x.conflicts[id];
- if(x.replay&&!x.coverage)return x.replay.evidence.reason;
+ if(x.replay&&!x.coverage)return x.replay.evidence?.reason??'Sem evidência neste replay.';
  if(x.measured.state==='stale'||x.measured.expired?.[id])return 'Medição fora da janela de validade.';
  return 'Não informado pela fonte.';
 }
@@ -40,6 +41,12 @@ function card(title,body,cls=''){
  return '<section class="ss-card '+cls+'"><h3>'+e(title)+'</h3>'+body+'</section>';
 }
 function openTab(tab,label){return '<button type="button" class="ss-control" data-ss-open="'+tab+'">'+e(label)+'</button>';}
+function questionsCard(){
+ return card('Pergunte sobre a partida','<p id="ss-question-privacy">A pergunta é processada neste navegador. O MatchIntel não envia nem guarda o texto. Os dados do jogo continuam vindo do feed.</p>'+
+ '<div class="ss-question-topics" aria-label="Assuntos disponíveis">'+Object.entries(TOPICS).map(([id,label])=>'<button type="button" class="ss-control" data-local-topic="'+id+'" aria-pressed="false">'+e(label)+'</button>').join('')+'</div>'+
+ '<label for="ss-question-text">Uma pergunta por vez</label><div class="ss-question-input"><input id="ss-question-text" type="text" maxlength="130" autocomplete="off" spellcheck="false" aria-describedby="ss-question-privacy" placeholder="Ex.: quem está pressionando?"><button id="ss-question-submit" type="button" class="ss-control">Analisar</button></div>'+
+ '<p id="ss-local-answer" data-local-answer role="status" tabindex="-1"></p>','ss-questions');
+}
 function readingCard(match,opts){
  const r=readMatch(match,opts);
  if(r.state!=='ready')return card('Leitura da partida','<p>'+e(r.reason)+'</p>'+openTab('evidence','Ver evidências'),'ss-reading');
@@ -126,7 +133,7 @@ export function renderSport(match,opts={}){
  else if(selected==='pitch')body=card('Campo inteligente','<div class="ss-state"><strong>Mapa indisponível nesta leitura</strong><p>A fonte não entregou coordenadas validadas para desenhar finalizações. Os totais continuam em Estatísticas.</p>'+openTab('stats','Ver estatísticas')+'</div>');
  else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([id,q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p><small>'+e(stages[id]??'Sem previsão publicada')+'</small></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
  else if(selected==='evidence')body=evidence(x,opts,match);
- else body=readingCard(match,opts)+dnaCard(match,opts,x)+'<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
+ else body=readingCard(match,opts)+(!xReplay&&opts.detailState?questionsCard():'')+dnaCard(match,opts,x)+'<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
  return '<div class="ss-central"><div class="ss-top"><header class="ss-board"><div class="ss-board-meta"><b>'+e(match.competition||'Central da Partida')+'</b><span>'+e(status)+'</span></div><div class="ss-scoreline"><span>'+e(match.home)+'</span><strong>'+e(opts.score??'—')+'</strong><span>'+e(match.away)+'</span></div><p class="ss-clock">'+e(opts.minute??'—')+'</p><p class="ss-stamp"><b>'+e(label)+'</b>'+(stamp?' · '+e(stamp):'')+'</p></header>'+
  '<div class="ss-tabs" role="tablist" aria-label="Áreas da partida">'+Object.entries(SPORT_TABS).map(([id,name])=>'<button type="button" role="tab" id="'+tabId(id)+'" data-ss-tab="'+id+'" aria-selected="'+(id===selected)+'" aria-controls="ss-panel-'+id+'" tabindex="'+(id===selected?'0':'-1')+'">'+e(name)+'</button>').join('')+'</div></div>'+
  Object.keys(SPORT_TABS).map(id=>'<div class="ss-body" role="tabpanel" id="ss-panel-'+id+'" aria-labelledby="'+tabId(id)+'"'+(id===selected?' tabindex="0"':' hidden')+'>'+(id===selected?((note||manual)?'<div class="ss-tools">'+(note?'<p role="status">'+e(note)+'</p>':'')+manual+cadence+'</div>':'')+body:'')+'</div>').join('')+'</div>';

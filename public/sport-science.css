@@ -145,3 +145,13 @@
 .ss-reading p{margin:0 0 8px}
 .ss-reading .ss-reading-gaps{font-size:12px}
 .ss-reading-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
+.ss-questions{margin-bottom:14px}
+.ss-questions>p{margin:0 0 10px}
+.ss-question-topics,.ss-question-input{display:flex;flex-wrap:wrap;gap:7px}
+.ss-question-topics{margin-bottom:11px}
+.ss-question-topics [aria-pressed=true]{color:var(--ss-home);border-color:var(--ss-home)}
+.ss-questions label{display:block;font-size:12px;margin:0 0 4px}
+.ss-question-input>input{flex:1 1 170px;min-width:0;width:100%;border:1px solid var(--ss-line);border-radius:9px;padding:8px 10px;background:var(--ss-raise);color:var(--ss-text);font:inherit;font-size:16px}
+.ss-question-input>button{flex:0 0 auto}
+.ss-questions [data-local-answer]:empty{display:none}
+.ss-questions [data-local-answer]:not(:empty){margin:12px 0 0;padding:10px 12px;background:var(--ss-raise);border-inline-start:3px solid var(--ss-home);border-radius:8px;color:var(--ss-text);overflow-wrap:anywhere}
