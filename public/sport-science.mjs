@@ -92,6 +92,9 @@ function readingCard(match,opts){
   '<div class="ss-reading-actions">'+openTab('scenarios','Ver cenários')+openTab('evidence','Conferir fontes')+'</div>','ss-reading');
 }
 function evidence(x,opts,match){
+ const joined=opts.linkedIdentity?'<p>Uma partida, duas origens: '+e(opts.linkedIdentity)+'. Cada campo mantém provedor, minuto e hora.</p>':'';
+ const scoreReadings=match.scoreReadings?.length?'<p><b>Placar na lista por fonte:</b> '+match.scoreReadings.map(r=>
+  e(r.source)+' · '+e(Number.isInteger(r.minute)?r.minute+'’':'minuto não informado')+' · '+e(num(r.home)+' × '+num(r.away))).join('; ')+'.</p>':'';
  const historicalQuery=x.replay?.evidence?.source?'<p>Consulta histórica: '+e(x.replay.evidence.source)+' · '+e(x.replay.when)+'.</p>':'';
  const lines=Object.keys(fields).map(id=>{
   const pair=x.raw[id], m=x.measured.fieldMeta?.[id];
@@ -102,7 +105,7 @@ function evidence(x,opts,match){
  }).join('');
  const canExport=!x.replay&&Boolean(gptReading('pro',match,opts));
  const handoff=canExport?'<section class="ss-gpt"><h4>Revisar nos seus GPTs</h4><p>Copie uma leitura rastreável e cole manualmente no GPT de sua escolha. O app não envia nem pede previsões ao GPT.</p><div><button class="ss-control" type="button" data-gpt-copy="pro">Copiar para MatchIntel Pro</button><button class="ss-control" type="button" data-gpt-copy="sniper">Copiar para Sniper</button></div><p role="status" data-gpt-status></p></section>':'';
- return card('Origem de cada informação','<p>Uma fonte válida pode preencher um campo. Duas fontes diferentes em campos distintos não significam consenso.</p><p>'+e(opts.listAt?'Lista consultada em '+time(opts.listAt)+'. Esse é o horário da consulta do placar, não da medição estatística.':'O horário individual do placar não foi informado.')+'</p>'+historicalQuery+
+ return card('Origem de cada informação','<p>Uma fonte válida pode preencher um campo. Duas fontes diferentes em campos distintos não significam consenso.</p><p>'+e(opts.listAt?'Lista consultada em '+time(opts.listAt)+'. Esse é o horário da consulta do placar, não da medição estatística.':'O horário individual do placar não foi informado.')+'</p>'+joined+scoreReadings+historicalQuery+
  '<table class="ss-evidence"><caption>Métricas e origem da observação</caption><thead><tr><th>Campo</th><th>Casa × Fora</th><th>Fonte, horário ou motivo</th></tr></thead><tbody>'+lines+'</tbody></table>'+handoff);
 }
 const scenarios=[
@@ -147,7 +150,7 @@ function dnaCard(match,opts,x){
 }
 export function renderSport(match,opts={}){
  const selected=Object.hasOwn(SPORT_TABS,opts.tab)?opts.tab:'overview',x=view(match,opts),m=x.measured, xReplay=x.replay;
- const status=xReplay?'REPLAY · NÃO AO VIVO':opts.listStatus?'LISTA SEM ATUALIZAÇÃO':opts.provisional?'PLACAR PROVISÓRIO':'PLACAR DA FONTE';
+ const status=xReplay?'REPLAY · NÃO AO VIVO':opts.listStatus?'LISTA SEM ATUALIZAÇÃO':opts.scoreConflict?'PLACAR DIVERGENTE':opts.provisional?'PLACAR PROVISÓRIO':'PLACAR DA FONTE';
  const label=xReplay?(x.coverage?'Registro histórico':'Sem cobertura no replay'):m.state==='stale'?'Estatísticas atrasadas':x.coverage?(m.sourceCount===1?'Observação de uma fonte':'Origens por campo'):'Sem cobertura verificada';
  const stamp=xReplay?xReplay.when:m.observedAt?time(m.observedAt)+' (Bahia)':null;
  const busy=opts.detailState?.busy;
@@ -175,7 +178,7 @@ export function renderSport(match,opts={}){
  const observed=xReplay?stamp:m.state==='fresh'&&Number.isFinite(statDate)?compactTime.format(statDate)+' (Bahia)':null;
  const banner='<header class="ss-board ss-match-hero"><div class="ss-board-meta"><b>'+e(match.competition||'Central da Partida')+'</b><span>'+e(status)+'</span></div>'+
  '<div class="ss-scoreline"><span>'+e(match.home)+'</span><strong>'+e(opts.score??'—')+'</strong><span>'+e(match.away)+'</span></div>'+
- '<p class="ss-clock">'+e(opts.minute??'—')+'</p><div class="ss-hero-data"><span>'+e(label)+'</span>'+
+ '<p class="ss-clock">'+e(opts.minute??'—')+(opts.clockSource?' · '+e(opts.clockSource):'')+'</p><div class="ss-hero-data"><span>'+e(label)+'</span>'+
  (observed?'<span><b>'+e(xReplay?'Registro:':'Estatísticas:')+'</b> '+e(observed)+'</span>':'')+'</div></header>';
  return '<div class="ss-central"><div class="ss-top">'+banner+
  '<div class="ss-tabs" role="tablist" aria-label="Áreas da partida">'+Object.entries(SPORT_TABS).map(([id,name])=>'<button type="button" role="tab" id="'+tabId(id)+'" data-ss-tab="'+id+'" aria-selected="'+(id===selected)+'" aria-controls="ss-panel-'+id+'" tabindex="'+(id===selected?'0':'-1')+'">'+e(name)+'</button>').join('')+'</div></div>'+
@@ -231,7 +234,7 @@ export function sportMatchCard(m,i,opts={}){
  return '<button type="button" class="ss-fixture'+(opts.featured?' ss-featured':'')+
   '" data-cloud-match="'+i+'" data-cloud-key="'+e(m.match_key)+'"><span class="ss-fixture-kicker">'+e(stamp)+'</span>'+
   '<span class="ss-fixture-board"><b>'+e(m.home)+'</b><strong>'+e(opts.score??'—')+'</strong><b>'+e(m.away)+'</b></span>'+
-  '<span class="ss-fixture-meta"><span>'+e(m.competition||'')+'</span><span>'+e(opts.clock)+(m.provisional?' · provisório':'')+'</span><span class="ss-analyze"><i aria-hidden="true">↗</i> Analisar</span></span></button>';
+  '<span class="ss-fixture-meta"><span>'+e(m.competition||(m.linkedIdentity?'2 fontes vinculadas':''))+'</span><span>'+e(opts.clock)+(m.scoreConflict?' · placar divergente':m.provisional?' · provisório':'')+'</span><span class="ss-analyze"><i aria-hidden="true">↗</i> Analisar</span></span></button>';
 }
 
 export function bindGptHandoff(root,match,opts){

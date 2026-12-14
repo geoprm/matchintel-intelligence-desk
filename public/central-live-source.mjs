@@ -81,8 +81,13 @@ export function readCloudMeasurement(data,match,now=Date.now()){
   if(!reports.length)continue;
   reports.sort((a,b)=>b.fields[key].filter(v=>v!==null).length-a.fields[key].filter(v=>v!==null).length||Date.parse(b.observedAt)-Date.parse(a.observedAt));
   const first=reports[0],value=first.fields[key];
-  const comparable=reports.slice(1).filter(e=>e.source!==first.source&&first.period!=null&&Number.isInteger(first.minute)&&e.period===first.period&&e.minute===first.minute&&Math.abs(Date.parse(e.observedAt)-Date.parse(first.observedAt))<=60000);
-  if(comparable.some(e=>e.fields[key].some((n,k)=>n!==null&&value[k]!==null&&n!==value[k]))){statConflicts[key]='Fontes divergiram na mesma janela de observação.';continue;}
+  const comparable=reports.slice(1).filter(e=>e.source!==first.source&&first.period!=null&&Number.isInteger(first.minute)&&e.period===first.period&&(match.detailLinks?Number.isInteger(e.minute):e.minute===first.minute)&&Math.abs(Date.parse(e.observedAt)-Date.parse(first.observedAt))<=60000);
+  const disagree=comparable.find(e=>e.fields[key].some((n,k)=>n!==null&&value[k]!==null&&n!==value[k]));
+  if(disagree){
+   const reading=x=>x.source+' · '+x.minute+'’ · '+x.fields[key].map(n=>n??'—').join(' × ');
+   statConflicts[key]=match.detailLinks?'Leituras diferentes: '+reading(first)+'; '+reading(disagree)+'. Sem valor unificado.':'Fontes divergiram na mesma janela de observação.';
+   continue;
+  }
   fields[key]=value;
   fieldMeta[key]={source:first.source,sourceFixture:first.sourceFixture,observedAt:first.observedAt,providerUpdatedAt:first.providerUpdatedAt,minute:first.minute,period:first.period};
  }
@@ -105,10 +110,37 @@ export function retryAfterMs(value,now=Date.now()){
  const ms=/^\d+$/.test(value.trim())?Number(value)*1000:Date.parse(value)-now;
  return Number.isFinite(ms)?Math.max(LIVE_STATS_FAILURE_MS,ms):LIVE_STATS_FAILURE_MS;
 }
-export async function fetchFixtureMeasurement(match,fetcher=fetch,signal){
- if(!match.query||typeof match.fixtureId!=='string')return {reason:'A agenda não devolveu identificação suficiente.'};
- const r=await fetcher('/api/live-intelligence-match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({matchId:match.fixtureId,query:match.query}),cache:'no-store',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(36000)]):AbortSignal.timeout(36000)});
+async function fetchOneFixture(match,fetcher,signal){
+ const r=await fetcher('/api/live-intelligence-match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({matchId:match.fixtureId,query:match.query}),cache:'no-store',signal});
  if(r.status===429)return {reason:'Limite de consultas atingido. Tente de novo em alguns minutos.',retryAfter:true,retryAfterMs:retryAfterMs(r.headers.get('retry-after'))};
  if(!r.ok)throw Error('Resposta de estatísticas indisponível');
- return readCloudMeasurement(await r.json(),match);
+ return {data:await r.json()};
+}
+export async function fetchFixtureMeasurement(match,fetcher=fetch,signal){
+ if(!match.query||typeof match.fixtureId!=='string')return {reason:'A agenda não devolveu identificação suficiente.'};
+ const timeout=signal?AbortSignal.any([signal,AbortSignal.timeout(36000)]):AbortSignal.timeout(36000);
+ const links=match.detailLinks;
+ if(!links||links.length!==2){
+  const result=await fetchOneFixture(match,fetcher,timeout);
+  return result.data?readCloudMeasurement(result.data,match):result;
+ }
+ const all=await Promise.allSettled(links.map(link=>fetchOneFixture(link,fetcher,timeout)));
+ const providerMatchIds={}, snapshots=[], limited=[];
+ let available=0;
+ for(let i=0;i<all.length;i++){
+  const response=all[i], expected=links[i].query.providerMatchIds;
+  if(response.status!=='fulfilled')continue;
+  const {data,retryAfter,retryAfterMs}=response.value;
+  if(retryAfter)limited.push(retryAfterMs);
+  if(data?.mode!=='live'||data.simulated!==false||!Array.isArray(data.evidence?.snapshots))continue;
+  available++;
+  Object.assign(providerMatchIds,expected);
+  for(const snapshot of data.evidence.snapshots){
+   if(snapshot&&Object.hasOwn(expected,snapshot.provider)&&expected[snapshot.provider]===snapshot.providerMatchId)snapshots.push(snapshot);
+  }
+ }
+ const combined=readCloudMeasurement({mode:'live',simulated:false,evidence:{snapshots}},{...match,query:{providerMatchIds}});
+ if(!available&&!limited.length)throw Error('Nenhuma das fontes respondeu');
+ if(limited.length)Object.assign(combined,{retryAfter:true,retryAfterMs:Math.max(...limited)});
+ return combined;
 }

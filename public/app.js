@@ -1,3 +1,4 @@
+import {groupLiveFixtures} from "./sport-fixture-link.mjs";
 import {agendaKey,agendaTransition,agendaKickoff,renderAgendaGame} from "./sport-agenda.mjs";
 import {bindLocalQuestions} from "./sport-questions.mjs";
 import {retainDnaSamples,describeDna} from "./sport-dna.mjs";
@@ -843,7 +844,7 @@ function renderCloudList(){
   host.classList.toggle('ss-home-radar',sport&&home);
   const heading='<div class="central-cloud-title"><div><h2>'+(sport?(home?'Ao vivo':'Radar de partidas'):'Jogos ao vivo')+'</h2>'+(sport?'':'<span>Live Intelligence na nuvem · sem Gateway</span>')+'</div><button type="button" data-cloud-reload '+(cloudList.busy?'aria-disabled="true"':'')+'>Atualizar</button></div>';
   const content=filters+searchFeedback+
-   (searching&&!cloudList.error&&!cloudList.busy?'':'<p class="central-cloud-note" role="status">'+(cloudList.error?(cloudList.entries.length?'Conexão instável. Mostrando a última lista recebida.':'Não foi possível consultar a nuvem. Tente atualizar.'):(cloudList.busy&&!cloudList.entries.length?'Buscando partidas…':cloudList.entries.length?(cloudList.reported??cloudList.entries.length)+' ao vivo no feed'+(filter==='agenda'?' · mostrando agenda':' · '+entries.length+' exibido(s)'):cloudList.reported?'O feed informa '+cloudList.reported+' partidas ao vivo, mas nenhuma veio nesta resposta.':'Nenhum jogo ao vivo no feed neste momento.'))+'</p>')+
+   (searching&&!cloudList.error&&!cloudList.busy?'':'<p class="central-cloud-note" role="status">'+(cloudList.error?(cloudList.entries.length?'Conexão instável. Mostrando a última lista recebida.':'Não foi possível consultar a nuvem. Tente atualizar.'):(cloudList.busy&&!cloudList.entries.length?'Buscando partidas…':cloudList.entries.length?(cloudList.reported??cloudList.entries.length)+' registros ao vivo no feed'+(filter==='agenda'?' · mostrando agenda':' · '+entries.length+' exibido(s)'):cloudList.reported?'O feed informa '+cloudList.reported+' partidas ao vivo, mas nenhuma veio nesta resposta.':'Nenhum jogo ao vivo no feed neste momento.'))+'</p>')+
    (cloudList.seenAt?'<small class="central-cloud-note">Lista consultada às '+cloudList.seenAt.toLocaleTimeString('pt-BR',{timeZone:'America/Bahia',hour:'2-digit',minute:'2-digit'})+' (Bahia).'+(sport?'':' Não é o horário das estatísticas.')+'</small>':'')+
    (sport&&cloudList.error?'<div class="ss-state" role="status"><strong>'+(cloudList.seenAt?'Última lista recebida; pode estar antiga.':'Sem feed atualizado.')+'</strong><p>Placar e estatísticas antigas não são dados ao vivo. O histórico continua separado.</p><button type="button" class="ss-control" data-ss-history>Ver histórico</button></div>':'')+
    '<div class="central-cloud-games">'+cards+'</div>'+(sport&&home&&!searching&&cloudList.entries.length>6?'<button type="button" class="ss-control" data-ss-live>Abrir radar completo</button>':'')+(filter==='live'?'':renderCloudAgenda(future,searching));
@@ -883,7 +884,7 @@ async function loadMoreAgenda(){
  finally{state.busy=false;renderCloudList();}
 }
 function cloudAgendaRows(){
- const knownLive=new Set(cloudList.entries.map(m=>m.fixtureId));
+ const knownLive=new Set(cloudList.entries.flatMap(m=>m.fixtureIds??[m.fixtureId]));
  let rows=[...new Map([...agendaPage.entries,...cloudList.upcoming].map(m=>[m.fixtureId,m])).values()].filter(m=>!knownLive.has(m.fixtureId)&&(!m.kickoff||Date.parse(m.kickoff)>Date.now()-(sport?90*60000:0))).sort((a,b)=>(a.kickoff?Date.parse(a.kickoff):Infinity)-(b.kickoff?Date.parse(b.kickoff):Infinity)||0);
  return sport?groupSportAgenda(rows):rows;
 }
@@ -923,7 +924,7 @@ function cloudDetailMarkup(m){
  const x=cloudDetail?.key===m.match_key?cloudDetail:null;
  const mm={...m,stats:{_matchintel:{measurement:x?.measurement}},statConflicts:x?.statConflicts,statsReason:x?.reason};
  const label=[m.competition,m.provisional?'Placar provisório':'Live Intelligence na nuvem',x?.listStatus].filter(Boolean).join(' · ');
- const opts={minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x?{...x,autoMode:navigator.connection?.saveData?'manual':x.listStatus?'paused':'auto'}:null,tab:x?.tab,dnaSamples:recentDna.get(m.match_key)??[],provisional:m.provisional,listAt:cloudList.seenAt?.toISOString(),listStatus:x?.listStatus};
+ const opts={minute:cloudClock(m),status:label,score:cloudScore(m),detailState:x?{...x,autoMode:navigator.connection?.saveData?'manual':x.listStatus?'paused':'auto'}:null,tab:x?.tab,dnaSamples:recentDna.get(m.match_key)??[],provisional:m.provisional,linkedIdentity:m.linkedIdentity,clockSource:m.clockSource,scoreConflict:m.scoreConflict,listAt:cloudList.seenAt?.toISOString(),listStatus:x?.listStatus};
  return sport?renderSport(mm,opts):renderCentral(mm,opts);
 }
 function updateCloudDetail(m,initial=false){
@@ -987,7 +988,7 @@ async function refreshCloudList(manual=false){
  try{
   const result=await fetchCloudFixtures();
   if(agendaPage.date!==result.date)agendaPage={date:result.date,entries:[],next:null,busy:false,error:false,loaded:false};
-  cloudList.entries=result.fixtures;cloudList.upcoming=firstSeen(result.upcoming);cloudList.hasMore=result.hasMore;cloudList.reported=result.reported;cloudList.seenAt=new Date();cloudList.error=false;
+  cloudList.entries=sport?groupLiveFixtures(result.fixtures):result.fixtures;cloudList.upcoming=firstSeen(result.upcoming);cloudList.hasMore=result.hasMore;cloudList.reported=result.reported;cloudList.seenAt=new Date();cloudList.error=false;
  }catch{cloudList.error=true;}
  finally{
   cloudList.busy=false;renderCloudList();

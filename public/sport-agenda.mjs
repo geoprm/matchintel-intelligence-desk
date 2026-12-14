@@ -1,7 +1,7 @@
 // The transition requires the exact upstream fixture ID, never a name-based guess.
 export const agendaKey=row=>'cloud:'+row.fixtureId;
 export function agendaTransition(row,fixtures){
- return fixtures.find(m=>typeof row?.fixtureId==='string'&&row.fixtureId&&m.fixtureId===row.fixtureId&&m.match_key===agendaKey(row))??null;
+ return fixtures.find(m=>typeof row?.fixtureId==='string'&&row.fixtureId&&((m.fixtureId===row.fixtureId&&m.match_key===agendaKey(row))||(m.match_key?.startsWith('cloud-link:')&&m.fixtureIds?.includes(row.fixtureId))))??null;
 }
 const kickFmt=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Bahia',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const dateFmt=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Bahia',dateStyle:'short',timeStyle:'medium'});
