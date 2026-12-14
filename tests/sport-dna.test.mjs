@@ -58,6 +58,8 @@ test('time chart is only offered with three observed points and preserves a text
  const match={home:'Casa',away:'Fora',phase:'2H',minute:85,stats:{_matchintel:{measurement:c}}};
  const render=dnaSamples=>renderSport(match,{tab:'overview',now,dnaSamples});
  assert.match(render(h),/Ver medições no tempo · Escanteios/);
+ assert.match(render(h),/data-ss-graph>Ver gráfico/);
+ assert.doesNotMatch(render(h.slice(1)),/data-ss-graph/);
  assert.match(render(h),/data-points="\[\[80,2,2\],\[82,2,3\],\[85,4,5\]\]"/);
  assert.match(render(h),/<caption>Medições de Escanteios/);
  assert.doesNotMatch(render(h.filter(x=>x.minute!==82)),/data-points=/);

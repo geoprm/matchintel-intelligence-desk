@@ -41,6 +41,24 @@ function metric(x,id,bars=true){
 function card(title,body,cls=''){
  return '<section class="ss-card '+cls+'"><h3>'+e(title)+'</h3>'+body+'</section>';
 }
+const quickFields=['shots','sot','corners'];
+const compactTime=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Bahia',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function quickCard(x,hasPlot,notice){
+ const covered=quickFields.filter(id=>[0,1].every(side=>Number.isFinite(x.raw[id]?.[side]))).length;
+ const signal=covered===3?'3 de 3 medidos':covered?'Cobertura parcial':'Sem dados neste resumo';
+ const missing=quickFields.every(id=>!x.raw[id]);
+ const reasons=quickFields.map(id=>why(x,id));
+ const shared=missing&&reasons.every(reason=>reason===reasons[0])?reasons[0]:null;
+ const rows=quickFields.map((id,i)=>{
+  const pair=x.raw[id];
+  const reason=!pair?(shared?null:reasons[i]):pair.every(Number.isFinite)?'':'Um dos lados não foi informado.';
+  return '<tr data-quick-field="'+id+'"><th scope="row">'+e(fields[id])+(reason?'<small>'+e(reason)+'</small>':'')+'</th><td>'+e(num(pair?.[0],id))+'</td><td>'+e(num(pair?.[1],id))+'</td></tr>';
+ }).join('');
+ return '<section class="ss-quick" aria-labelledby="ss-quick-title"><div class="ss-quick-heading"><div><p>RESUMO</p><h3 id="ss-quick-title">Números do jogo</h3></div><span data-quick-coverage="'+covered+'">'+e(signal)+'</span></div>'+
+ '<table aria-labelledby="ss-quick-title"><thead><tr><th scope="col">Indicador</th><th scope="col">Casa</th><th scope="col">Fora</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ (shared&&shared!==notice?'<p class="ss-quick-reason">'+e(shared)+'</p>':'')+
+ '<div class="ss-quick-links">'+openTab('stats','Ver estatísticas')+(hasPlot?'<button type="button" class="ss-control" data-ss-graph>Ver gráfico</button>':'')+openTab('evidence','Ver fontes')+'</div></section>';
+}
 function openTab(tab,label){return '<button type="button" class="ss-control" data-ss-open="'+tab+'">'+e(label)+'</button>';}
 function shotsCard(match,opts){
  const profile=shotProfile(match,opts);
@@ -96,7 +114,7 @@ function dnaPlotMarkup(series,match,open){
  const label=DNA_FIELDS[first.field];
  const points=first.samples.map(p=>[p.minute,...p.pair]);
  const table='<table class="ss-evidence"><caption>Medições de '+e(label)+' · '+e(first.source)+'</caption><thead><tr><th>Minuto</th><th>'+e(match.home)+'</th><th>'+e(match.away)+'</th><th>Observado (Bahia)</th></tr></thead><tbody>'+first.samples.map(p=>'<tr><th scope="row">'+e(p.minute)+'’</th><td>'+e(fmt.format(p.pair[0]))+'</td><td>'+e(fmt.format(p.pair[1]))+'</td><td>'+e(time(p.at))+'</td></tr>').join('')+'</tbody></table>';
- return '<details class="ss-dna-plot"'+(open?' open':'')+'><summary>Ver medições no tempo · '+e(label)+'</summary><p>Pontos reais da mesma fonte. O gráfico não estima nada entre eles.</p><div class="ss-dna-canvas"><canvas role="img" aria-label="'+e('Pontos medidos: '+label+', '+match.home+' e '+match.away)+'" data-points="'+e(JSON.stringify(points))+'" data-teams="'+e(JSON.stringify([match.home,match.away]))+'"></canvas></div>'+table+'</details>';
+ return '<details class="ss-dna-plot"'+(open?' open':'')+'><summary id="ss-dna-graph">Ver medições no tempo · '+e(label)+'</summary><p>Pontos reais da mesma fonte. O gráfico não estima nada entre eles.</p><div class="ss-dna-canvas"><canvas role="img" aria-label="'+e('Pontos medidos: '+label+', '+match.home+' e '+match.away)+'" data-points="'+e(JSON.stringify(points))+'" data-teams="'+e(JSON.stringify([match.home,match.away]))+'"></canvas></div>'+table+'</details>';
 }
 const activeCharts=new WeakMap();
 export function disposeDnaPlot(root){const canvas=root?.querySelector('.ss-dna-canvas canvas');activeCharts.get(canvas)?.destroy();}
@@ -135,6 +153,7 @@ export function renderSport(match,opts={}){
  const cadence=opts.detailState?'<small class="ss-cadence">'+e(mode==='manual'?'Atualização manual: economia de dados.':mode==='paused'||match.phase==='HT'?'Atualização automática pausada.':'Atualização automática com a partida aberta.')+'</small>':'';
  const manual=opts.detailState?'<button id="central-refresh-stats" type="button" class="ss-control" aria-disabled="'+Boolean(busy)+'">Atualizar estatísticas</button>':'';
 
+ const tools=(note||manual)?'<div class="ss-tools">'+(note?'<p role="status">'+e(note)+'</p>':'')+manual+cadence+'</div>':'';
  const stages=xReplay?{}:scenarioStages({...match,provisional:opts.provisional??match.provisional,listStatus:opts.listStatus});
  let body;
  if(selected==='stats'){
@@ -145,10 +164,19 @@ export function renderSport(match,opts={}){
  else if(selected==='pitch')body=card('Campo inteligente','<div class="ss-state"><strong>Mapa indisponível nesta leitura</strong><p>A fonte não entregou coordenadas validadas para desenhar finalizações. Os totais continuam em Estatísticas.</p>'+openTab('stats','Ver estatísticas')+'</div>');
  else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([id,q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p><small>'+e(stages[id]??'Sem previsão publicada')+'</small></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
  else if(selected==='evidence')body=evidence(x,opts,match);
- else body=readingCard(match,opts)+(!xReplay&&opts.detailState?questionsCard():'')+dnaCard(match,opts,x)+'<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
- return '<div class="ss-central"><div class="ss-top"><header class="ss-board"><div class="ss-board-meta"><b>'+e(match.competition||'Central da Partida')+'</b><span>'+e(status)+'</span></div><div class="ss-scoreline"><span>'+e(match.home)+'</span><strong>'+e(opts.score??'—')+'</strong><span>'+e(match.away)+'</span></div><p class="ss-clock">'+e(opts.minute??'—')+'</p><p class="ss-stamp"><b>'+e(label)+'</b>'+(stamp?' · '+e(stamp):'')+'</p></header>'+
+ else {
+  const dna=dnaCard(match,opts,x);
+  body=quickCard(x,dna.includes('class="ss-dna-plot'),note)+tools+readingCard(match,opts)+dna+(!xReplay&&opts.detailState?questionsCard():'');
+ }
+ const statDate=m.observedAt?Date.parse(m.observedAt):NaN;
+ const observed=xReplay?stamp:m.state==='fresh'&&Number.isFinite(statDate)?compactTime.format(statDate)+' (Bahia)':null;
+ const banner='<header class="ss-board ss-match-hero"><div class="ss-board-meta"><b>'+e(match.competition||'Central da Partida')+'</b><span>'+e(status)+'</span></div>'+
+ '<div class="ss-scoreline"><span>'+e(match.home)+'</span><strong>'+e(opts.score??'—')+'</strong><span>'+e(match.away)+'</span></div>'+
+ '<p class="ss-clock">'+e(opts.minute??'—')+'</p><div class="ss-hero-data"><span>'+e(label)+'</span>'+
+ (observed?'<span><b>'+e(xReplay?'Registro:':'Estatísticas:')+'</b> '+e(observed)+'</span>':'')+'</div></header>';
+ return '<div class="ss-central"><div class="ss-top">'+banner+
  '<div class="ss-tabs" role="tablist" aria-label="Áreas da partida">'+Object.entries(SPORT_TABS).map(([id,name])=>'<button type="button" role="tab" id="'+tabId(id)+'" data-ss-tab="'+id+'" aria-selected="'+(id===selected)+'" aria-controls="ss-panel-'+id+'" tabindex="'+(id===selected?'0':'-1')+'">'+e(name)+'</button>').join('')+'</div></div>'+
- Object.keys(SPORT_TABS).map(id=>'<div class="ss-body" role="tabpanel" id="ss-panel-'+id+'" aria-labelledby="'+tabId(id)+'"'+(id===selected?' tabindex="0"':' hidden')+'>'+(id===selected?((note||manual)?'<div class="ss-tools">'+(note?'<p role="status">'+e(note)+'</p>':'')+manual+cadence+'</div>':'')+body:'')+'</div>').join('')+'</div>';
+ Object.keys(SPORT_TABS).map(id=>'<div class="ss-body" role="tabpanel" id="ss-panel-'+id+'" aria-labelledby="'+tabId(id)+'"'+(id===selected?' tabindex="0"':' hidden')+'>'+(id===selected?(selected==='overview'?'':tools)+body:'')+'</div>').join('')+'</div>';
 }
 export function bindSportTabs(node,choose){
  node.querySelectorAll('[data-ss-tab]').forEach(button=>{
@@ -159,6 +187,14 @@ export function bindSportTabs(node,choose){
   });
  });
  node.querySelectorAll('[data-ss-open]').forEach(button=>button.onclick=()=>choose(button.dataset.ssOpen,true));
+ node.querySelector('[data-ss-graph]')?.addEventListener('click',()=>{
+  const plot=node.querySelector('.ss-dna-plot'), heading=plot?.querySelector('summary');
+  if(!plot||!heading)return;
+  plot.open=true;
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'start'});
+ });
+
 }
 
 // Display-only grouping: no change to fixture IDs or analytical inputs.

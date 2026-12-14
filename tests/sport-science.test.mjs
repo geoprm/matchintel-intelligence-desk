@@ -72,3 +72,35 @@ test('highlight never asserts current data from a stale list',async()=>{
  const html=sportMatchCard({home:'Time A',away:'Time B',match_key:'game-a',provisional:true},0,{featured:true,stale:true,clock:'85’',score:'0 × 0'});
  assert.match(html,/ss-featured/);assert.match(html,/Última lista recebida/);assert.match(html,/0 × 0/);assert.doesNotMatch(html,/No feed ao vivo/);
 });
+
+test('quick view puts the score and three key metrics before the long reading',()=>{
+ const s=render('overview');
+ assert.ok(s.indexOf('class="ss-match-hero"')<s.indexOf('Números do jogo'));
+ assert.ok(s.indexOf('Números do jogo')<s.indexOf('Leitura da partida'));
+ assert.deepEqual([...s.matchAll(/data-quick-field="([^"]*)"/g)].map(m=>m[1]),['shots','sot','corners']);
+ assert.match(s,/Escanteios<\/th><td>0<\/td><td>2<\/td>/);
+ assert.match(s,/data-quick-coverage="1"[^>]*>Cobertura parcial/);
+ assert.match(s,/data-ss-open="stats">Ver estatísticas/);
+ assert.match(s,/data-ss-open="evidence">Ver fontes/);
+ assert.doesNotMatch(s,/data-ss-graph/);
+});
+
+test('scoreboard updates cannot repaint stale statistics as recent',()=>{
+ const fresh=render('overview');
+ assert.match(fresh,/<b>Estatísticas:<\/b> 15:00:00 \(Bahia\)/);
+ assert.doesNotMatch(fresh,/<b>Estatísticas:<\/b> 15:00:01/);
+ const stale=render('overview',match,{now:t+181000,listAt:new Date(t+181000).toISOString()});
+ assert.match(stale,/Estatísticas atrasadas/);
+ assert.match(stale,/Medição fora da janela de validade/);
+ assert.match(stale,/data-quick-coverage="0"/);
+ assert.doesNotMatch(stale,/<b>Estatísticas:<\/b>/);
+});
+
+test('the summary shows available or missing historical evidence without inventing a graph',()=>{
+ for(const [key,count] of [['com-cobertura',3],['sem-cobertura',0]]){
+  const m=cases[key],s=render('overview',m,{replay:m});
+  assert.match(s,/REPLAY · NÃO AO VIVO/);
+  assert.match(s,new RegExp('data-quick-coverage="'+count+'"'));
+  assert.doesNotMatch(s,/data-ss-graph/);
+ }
+});

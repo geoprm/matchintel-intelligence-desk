@@ -1,4 +1,4 @@
-const CACHE="matchintel-shell-sportscience-20261214-10";
+const CACHE="matchintel-shell-sportscience-20261214-11";
 const ASSETS=[
   "/",
   "/index.html",

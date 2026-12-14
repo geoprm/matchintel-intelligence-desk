@@ -211,3 +211,41 @@ html.sport-science[data-today-desk] .topbar .brand h1{font-size:19px!important;l
 .ss-shot-grid>div>b,.ss-shot-grid>div>span{font-size:14px;font-weight:650}
 .ss-shot-grid>div>small{color:var(--ss-muted)}
 .ss-shots h4{margin:8px 0 0}
+
+/* Matchday board: separate the clock from the last statistical measurement. */
+.ss-match-hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(12px,2.5vw,20px);
+  background:radial-gradient(ellipse at 50% -45%,#355645 0%,transparent 68%),linear-gradient(135deg,#192a22,#101a17 54%,#17251e);
+  border-color:#40584a;border-radius:20px;color:#f3faf4}
+.ss-match-hero::before,.ss-match-hero::after{content:"";position:absolute;z-index:-1;pointer-events:none;border:1px solid #a1dfb222}
+.ss-match-hero::before{width:110px;aspect-ratio:1;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+.ss-match-hero::after{height:100%;width:0;left:50%;top:0;border-inline-end:0;border-block:0}
+.ss-match-hero .ss-board-meta{font-size:10px;letter-spacing:.045em;overflow-wrap:anywhere}
+.ss-match-hero .ss-scoreline{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;margin:9px 0 3px}
+.ss-match-hero .ss-scoreline strong{letter-spacing:-.065em;font-size:clamp(27px,8.5vw,50px);color:#f6fff8}
+.ss-match-hero .ss-scoreline span{font-size:clamp(12px,3vw,18px);line-height:1.2}
+.ss-match-hero .ss-clock{display:inline-block;border:1px solid #76cfa257;background:#163328;border-radius:999px;padding:1px 9px;margin:2px 0 7px}
+.ss-hero-data{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 10px;border-top:1px solid #b6e0c52b;padding-top:7px;color:#c6d9cc;font-size:11px;overflow-wrap:anywhere}
+.ss-hero-data b{color:#f3faf4}
+.ss-quick{min-width:0;background:#17251f;border:1px solid #3b5144;border-radius:17px;padding:clamp(10px,2.5vw,16px);margin:0 0 11px}
+.ss-quick-heading{display:flex;justify-content:space-between;align-items:center;gap:7px}
+.ss-quick-heading p{color:#a7c9b5;font-size:10px;letter-spacing:.12em;font-weight:750;margin:0}
+.ss-quick-heading h3{font-size:clamp(17px,4.5vw,23px);letter-spacing:-.025em;margin:1px 0 4px;color:#f3faf4}
+.ss-quick-heading>span{border:1px solid #b4864e70;border-radius:999px;padding:3px 7px;color:#ffd38e;background:#3a2c1e;font-size:11px;text-align:center}
+.ss-quick-heading>span[data-quick-coverage="3"]{border-color:#83c7a263;color:#a9edbd;background:#204031}
+.ss-quick table{border-collapse:collapse;width:100%;table-layout:fixed}
+.ss-quick thead th{font-size:10px;color:#b4cabd}
+.ss-quick td,.ss-quick th{padding:4px 5px;border-bottom:1px solid #a2c3ad29;text-align:right}
+.ss-quick th:first-child{text-align:left;width:62%;padding-inline-start:0}
+.ss-quick tbody th{color:#eef8f0;font-weight:650;font-size:13px;overflow-wrap:anywhere}
+.ss-quick td{font-size:18px;font-weight:730;letter-spacing:-.035em;overflow-wrap:anywhere;color:#9cedbd}
+.ss-quick td:last-child{color:#a7caff}
+.ss-quick small{display:block;color:#c4d2c9;font-size:11px;line-height:1.3;font-weight:450}
+.ss-quick-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ss-quick-links .ss-control{flex:1 1 auto}
+.sport-science .ss-dna-plot summary{scroll-margin-top:30px}
+/* The older Desk theme uses global table rules with !important. Scope the reset to the new summary. */
+html.sport-science .ss-quick table{border-collapse:collapse!important;border-spacing:0!important}
+html.sport-science .ss-quick th,html.sport-science .ss-quick td{border:0!important;border-bottom:1px solid #a2c3ad29!important;padding-block:6px!important;background:transparent!important}
+html.sport-science .ss-quick thead th{color:#b4cabd!important}
+html.sport-science .ss-quick tbody th{color:#eef8f0!important;text-transform:none!important;font-size:13px!important;letter-spacing:0!important}
+.ss-quick .ss-quick-reason{margin:7px 0 1px;color:#c4d8cc;font-size:12px}
