@@ -1,3 +1,4 @@
+import {MAX_LINKED_SOURCES} from './sport-fixture-link.mjs';
 import {measuredPair} from './central-measurement.mjs';
 const map={shots:'shots',shotsOnTarget:'sot',corners:'corners',possession:'possession',xg:'xg',redCards:'redCards'};
 const count=v=>typeof v==='number'&&Number.isInteger(v)&&v>=0?v:null;
@@ -120,7 +121,7 @@ export async function fetchFixtureMeasurement(match,fetcher=fetch,signal){
  if(!match.query||typeof match.fixtureId!=='string')return {reason:'A agenda não devolveu identificação suficiente.'};
  const timeout=signal?AbortSignal.any([signal,AbortSignal.timeout(36000)]):AbortSignal.timeout(36000);
  const links=match.detailLinks;
- if(!links||links.length!==2){
+ if(!links||links.length<2||links.length>MAX_LINKED_SOURCES){
   const result=await fetchOneFixture(match,fetcher,timeout);
   return result.data?readCloudMeasurement(result.data,match):result;
  }
