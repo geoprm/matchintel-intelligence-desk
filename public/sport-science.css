@@ -134,3 +134,14 @@
 .ss-gpt h4{font-size:16px;margin:0 0 6px}
 .ss-gpt>div{display:flex;flex-wrap:wrap;gap:6px}
 .ss-gpt textarea{display:block;width:100%;max-width:100%;background:var(--ss-raise);color:var(--ss-text);border:1px solid var(--ss-line);padding:7px}
+
+/* Natively explain observations before asking the reader to interpret charts. */
+.ss-reading{margin-bottom:14px}
+.ss-reading .ss-reading-kicker{color:var(--ss-home);font-weight:650;margin:0 0 10px}
+.ss-reading ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.ss-reading li{min-width:0;padding:9px 11px;border:1px solid var(--ss-line);border-radius:10px;background:var(--ss-raise);overflow-wrap:anywhere}
+.ss-reading li span,.ss-reading small{display:block;color:var(--ss-muted)}
+.ss-reading h4{font-size:13px;margin:12px 0 3px}
+.ss-reading p{margin:0 0 8px}
+.ss-reading .ss-reading-gaps{font-size:12px}
+.ss-reading-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}

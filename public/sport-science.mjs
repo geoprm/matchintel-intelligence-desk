@@ -1,3 +1,4 @@
+import {readMatch} from "./sport-reading.mjs";
 import {gptReading} from "./sport-gpt.mjs";
 import {describeDna,DNA_FIELDS,scenarioStages} from "./sport-dna.mjs";
 import {fields,measurement,onTargetRate} from './central-measurement.mjs';
@@ -39,6 +40,21 @@ function card(title,body,cls=''){
  return '<section class="ss-card '+cls+'"><h3>'+e(title)+'</h3>'+body+'</section>';
 }
 function openTab(tab,label){return '<button type="button" class="ss-control" data-ss-open="'+tab+'">'+e(label)+'</button>';}
+function readingCard(match,opts){
+ const r=readMatch(match,opts);
+ if(r.state!=='ready')return card('Leitura da partida','<p>'+e(r.reason)+'</p>'+openTab('evidence','Ver evidências'),'ss-reading');
+ const pair=(v,f)=>v.map(n=>num(n,f)).join(' × ');
+ const origin=(src,fixture,at,minute)=>'<small>'+e(src)+' · jogo '+e(fixture)+' · '+e(time(at))+(Number.isInteger(minute)?' · '+e(minute)+'’':'')+'</small>';
+ const summary=r.summary.length?'<ul>'+r.summary.map(row=>'<li><b>'+e(row.label)+' · '+e(pair(row.pair,row.field))+'</b><span>'+e(row.comparison==='even'?'Totais iguais':('Maior total: '+(row.comparison==='home'?match.home:match.away)))+'</span>'+origin(row.source,row.fixture,row.at,row.minute)+'</li>').join('')+'</ul>':'<p>Nenhuma métrica principal foi medida nos dois times. Veja os valores disponíveis em Estatísticas.</p>';
+ const delta=r.recent.find(x=>x.field==='sot')??r.recent.find(x=>x.field==='corners')??r.recent[0];
+ const pace=delta?'<p><b>'+e(fields[delta.field])+' entre '+e(delta.from)+'’ e '+e(delta.to)+'’:</b> '+e(pair(delta.delta,delta.field))+' a mais (casa × fora).<small>Medição inicial: '+e(time(delta.fromAt))+'</small>'+origin(delta.source,delta.sourceFixture,delta.toAt,delta.to)+'</p>':'<p>Sem duas medições comparáveis neste tempo. Os totais não mostram quem está pressionando agora.</p>';
+ const gaps=r.gaps.length?'<p class="ss-reading-gaps"><b>O que falta:</b> '+r.gaps.map(x=>e(x.label)+' ('+e(x.reason)+')').join(' · ')+'.</p>':'';
+ return card('Leitura da partida','<p class="ss-reading-kicker">O que os dados mostram · casa × fora</p>'+summary+
+  '<h4>O que mudou</h4>'+pace+gaps+
+  '<h4>Escanteios e gols</h4><p>'+e(r.stages.corners==='Na janela de observação'?'Janela de escanteios em curso. ':'')+e(r.stages.late==='Na janela de observação'?'Janela de gol tardio em curso. ':'')+
+  e(r.stages.halftime.startsWith('Critério')||r.stages.halftime.startsWith('Prévia')?r.stages.halftime+'. ':'')+'Não há probabilidade validada para esta leitura.</p>'+
+  '<div class="ss-reading-actions">'+openTab('scenarios','Ver cenários')+openTab('evidence','Conferir fontes')+'</div>','ss-reading');
+}
 function evidence(x,opts,match){
  const historicalQuery=x.replay?.evidence?.source?'<p>Consulta histórica: '+e(x.replay.evidence.source)+' · '+e(x.replay.when)+'.</p>':'';
  const lines=Object.keys(fields).map(id=>{
@@ -110,7 +126,7 @@ export function renderSport(match,opts={}){
  else if(selected==='pitch')body=card('Campo inteligente','<div class="ss-state"><strong>Mapa indisponível nesta leitura</strong><p>A fonte não entregou coordenadas validadas para desenhar finalizações. Os totais continuam em Estatísticas.</p>'+openTab('stats','Ver estatísticas')+'</div>');
  else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([id,q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p><small>'+e(stages[id]??'Sem previsão publicada')+'</small></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
  else if(selected==='evidence')body=evidence(x,opts,match);
- else body=dnaCard(match,opts,x)+'<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
+ else body=readingCard(match,opts)+dnaCard(match,opts,x)+'<div class="ss-overview">'+card('Estatísticas principais','<div class="ss-metrics">'+['shots','sot','corners','xg'].map(id=>metric(x,id)).join('')+'</div>'+openTab('stats','Ver comparação completa'))+card('Contexto da leitura','<p>'+e(x.coverage?'A comparação usa os totais observados de cada time. Ritmo e mapas exigem séries ou eventos que não foram confirmados nesta leitura.':'O placar pode estar disponível mesmo quando a fonte não mede as estatísticas.')+'</p>'+openTab('evidence','Ver fonte por campo'))+'</div>';
  return '<div class="ss-central"><div class="ss-top"><header class="ss-board"><div class="ss-board-meta"><b>'+e(match.competition||'Central da Partida')+'</b><span>'+e(status)+'</span></div><div class="ss-scoreline"><span>'+e(match.home)+'</span><strong>'+e(opts.score??'—')+'</strong><span>'+e(match.away)+'</span></div><p class="ss-clock">'+e(opts.minute??'—')+'</p><p class="ss-stamp"><b>'+e(label)+'</b>'+(stamp?' · '+e(stamp):'')+'</p></header>'+
  '<div class="ss-tabs" role="tablist" aria-label="Áreas da partida">'+Object.entries(SPORT_TABS).map(([id,name])=>'<button type="button" role="tab" id="'+tabId(id)+'" data-ss-tab="'+id+'" aria-selected="'+(id===selected)+'" aria-controls="ss-panel-'+id+'" tabindex="'+(id===selected?'0':'-1')+'">'+e(name)+'</button>').join('')+'</div></div>'+
  Object.keys(SPORT_TABS).map(id=>'<div class="ss-body" role="tabpanel" id="ss-panel-'+id+'" aria-labelledby="'+tabId(id)+'"'+(id===selected?' tabindex="0"':' hidden')+'>'+(id===selected?((note||manual)?'<div class="ss-tools">'+(note?'<p role="status">'+e(note)+'</p>':'')+manual+cadence+'</div>':'')+body:'')+'</div>').join('')+'</div>';
