@@ -123,3 +123,10 @@
 .ss-dna-row strong:first-child{color:var(--ss-home);text-align:left}
 .ss-dna-row strong:last-child{color:var(--ss-away);text-align:right}
 .ss-dna-grid small{display:block;margin:5px 0 0;overflow-wrap:anywhere}
+.ss-dna-plot{margin-top:12px;border-top:1px solid var(--ss-line);padding-top:8px}
+.ss-dna-plot summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:750;color:var(--ss-home)}
+.ss-dna-plot summary:focus-visible{outline:2px solid var(--ss-away)}
+.ss-dna-canvas{position:relative;height:clamp(132px,30vw,195px);margin:0 0 8px}
+.ss-dna-plot .ss-evidence thead th{width:auto}
+.sport-science .ss-tickets{margin-block:18px 28px}
+.sport-science .ss-tickets>summary{border-radius:15px;background:#19251e;color:var(--ss-text);letter-spacing:-.015em}

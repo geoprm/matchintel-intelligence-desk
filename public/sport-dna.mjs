@@ -39,7 +39,7 @@ export function describeDna(history,measurement,{now=Date.now(),phase=null,listS
   if(series.some((p,i)=>i>0&&(p.minute<=series[i-1].minute||p.pair.some((v,j)=>v<series[i-1].pair[j]))))return [];
   const delta=pair.map((v,i)=>Math.round((v-first.pair[i])*1000)/1000);
   return [{field,source:meta.source,sourceFixture:meta.sourceFixture,from:first.minute,to:current.minute,
-     fromAt:new Date(first.at).toISOString(),toAt:meta.observedAt,delta,points:series.length}];
+     fromAt:new Date(first.at).toISOString(),toAt:meta.observedAt,delta,points:series.length,samples:series.map(p=>({minute:p.minute,pair:p.pair,at:new Date(p.at).toISOString()}))}];
  });
 }
 export function scenarioStages({phase,minute,home_score,away_score,provisional,listStatus}){

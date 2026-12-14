@@ -1,7 +1,7 @@
 import {retainDnaSamples} from "./sport-dna.mjs";
 import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
-import {renderSport,sportEnabled,bindSportTabs,groupSportAgenda,sportMatchCard} from "./sport-science.mjs";
+import {renderSport,sportEnabled,bindSportTabs,groupSportAgenda,sportMatchCard,disposeDnaPlot,bindDnaPlot} from "./sport-science.mjs";
 import {cases as centralCases} from "./central-replays.mjs";
 
 const SUPABASE_URL = "https://tkzfkkqcgmzqjfcokrws.supabase.co";
@@ -697,7 +697,7 @@ function showCentral(){
 }
 function closeCentral(){
  const cloudKey=cloudList.selected;
- $("#matchModal").classList.add("hidden");if(sport)document.documentElement.classList.remove("ss-central-open");centralKey=null;cloudList.selected=null;detailFetch?.abort();
+ $("#matchModal").classList.add("hidden");if(sport)disposeDnaPlot($("#matchDetail"));if(sport)document.documentElement.classList.remove("ss-central-open");centralKey=null;cloudList.selected=null;detailFetch?.abort();
  const fallback=cloudKey?$$('.screen.active [data-cloud-match]').find(b=>b.dataset.cloudKey===cloudKey):null;
  (centralOpener?.isConnected?centralOpener:fallback??$('.screen.active [data-cloud-reload]'))?.focus();
 }
@@ -769,7 +769,10 @@ function positionCloudHome(){
  const hv=$('#miHighValue');
  if(sport&&hv&&!hv.closest('details')){
   const details=document.createElement('details'),summary=document.createElement('summary');
-  details.className='ss-operational';summary.textContent='Abrir simulação legada';
+  details.className='ss-operational ss-tickets';summary.textContent='Fábrica de bilhetes · simulação';
+  const title=hv.querySelector('#miHighValueTitle'),head=hv.querySelector('.hv-head p');
+  if(title)title.textContent='Fábrica de bilhetes';
+  if(head)head.textContent='Monte um cenário com cotações observadas. A conta não mede a chance real e não envia apostas.';
   hv.before(details);details.append(summary,hv);
   intro?.parentElement?.addEventListener('click',event=>{if(event.target.closest('[data-mi-high-value]'))details.open=true;},true);
  }
@@ -860,7 +863,9 @@ function updateCloudDetail(m,initial=false){
  if(cloudDetail?.key===m.match_key)cloudDetail.match=m;
  const panel=$("#matchDetail");
  const active=panel.contains(document.activeElement)?document.activeElement?.id:null;
+ if(sport)disposeDnaPlot(panel);
  panel.innerHTML=cloudDetailMarkup(m);
+ if(sport)bindDnaPlot(panel,open=>{if(cloudDetail?.key===m.match_key)cloudDetail.dnaPlotOpen=open;});
  panel.querySelector('#central-refresh-stats')?.addEventListener('click',()=>readCloudDetails(m));
  if(sport)bindSportTabs(panel,tab=>{
   cloudDetail.tab=tab;updateCloudDetail(m);

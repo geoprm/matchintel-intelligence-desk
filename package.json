@@ -3,10 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "npx serve public -l 4173",
+    "dev": "npm run build && npx serve dist -l 4173",
     "build": "node scripts/build.mjs"
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "chart.js": "4.6.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

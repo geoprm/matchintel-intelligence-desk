@@ -56,6 +56,29 @@ const scenarios=[
  ['halftime','2º tempo após intervalo em 0–0','A partir de 42’, acompanhar a condição. Se o intervalo confirmar 0–0, a pergunta é se haverá pelo menos 2 gols no 2º tempo.'],
  ['short','Próximos 5, 10 ou 15 min','Cada horizonte exige uma estimativa própria; a pressão observada, sozinha, não é probabilidade.']
 ];
+function dnaPlotMarkup(series,match,open){
+ const first=['sot','shots','corners','xg'].map(f=>series.find(r=>r.field===f&&r.samples.length>=3)).find(Boolean);
+ if(!first)return '';
+ const label=DNA_FIELDS[first.field];
+ const points=first.samples.map(p=>[p.minute,...p.pair]);
+ const table='<table class="ss-evidence"><caption>Medições de '+e(label)+' · '+e(first.source)+'</caption><thead><tr><th>Minuto</th><th>'+e(match.home)+'</th><th>'+e(match.away)+'</th><th>Observado (Bahia)</th></tr></thead><tbody>'+first.samples.map(p=>'<tr><th scope="row">'+e(p.minute)+'’</th><td>'+e(fmt.format(p.pair[0]))+'</td><td>'+e(fmt.format(p.pair[1]))+'</td><td>'+e(time(p.at))+'</td></tr>').join('')+'</tbody></table>';
+ return '<details class="ss-dna-plot"'+(open?' open':'')+'><summary>Ver medições no tempo · '+e(label)+'</summary><p>Pontos reais da mesma fonte. O gráfico não estima nada entre eles.</p><div class="ss-dna-canvas"><canvas role="img" aria-label="'+e('Pontos medidos: '+label+', '+match.home+' e '+match.away)+'" data-points="'+e(JSON.stringify(points))+'" data-teams="'+e(JSON.stringify([match.home,match.away]))+'"></canvas></div>'+table+'</details>';
+}
+const activeCharts=new WeakMap();
+export function disposeDnaPlot(root){const canvas=root?.querySelector('.ss-dna-canvas canvas');activeCharts.get(canvas)?.destroy();}
+export function bindDnaPlot(root,remember){
+ const details=root.querySelector('.ss-dna-plot'),canvas=details?.querySelector('canvas');
+ if(!canvas)return;
+ const render=async()=>{
+  remember(details.open);
+  if(!details.open||!canvas.isConnected||activeCharts.has(canvas))return;
+  try {
+   const {mountDnaPlot}=await import('./sport-plot.mjs');
+   if(details.open&&canvas.isConnected&&!activeCharts.has(canvas))activeCharts.set(canvas,mountDnaPlot(canvas,JSON.parse(canvas.dataset.points),JSON.parse(canvas.dataset.teams)));
+  }catch{canvas.parentElement.hidden=true;}
+ };
+ details.addEventListener('toggle',render);if(details.open)void render();
+}
 function dnaCard(match,opts,x){
  if(x.replay)return card('DNA da partida','<p>Este replay guarda só uma leitura histórica. Não há sequência observada para comparar o ritmo.</p>','ss-dna');
  const series=describeDna(opts.dnaSamples??[],match.stats?._matchintel?.measurement,{now:opts.now,phase:match.phase,listStale:!!opts.listStatus,conflicts:x.conflicts});
@@ -65,7 +88,7 @@ function dnaCard(match,opts,x){
   const graph=sum>0?'<div class="ss-measure" aria-hidden="true"><i style="width:'+100*r.delta[0]/sum+'%"></i><i style="width:'+100*r.delta[1]/sum+'%"></i></div>':'<small>Nenhum aumento nas duas equipes nesse recorte.</small>';
   return '<article><div class="ss-dna-row"><strong>'+e(fmt.format(r.delta[0]))+'</strong><b>'+e(DNA_FIELDS[r.field])+'</b><strong>'+e(fmt.format(r.delta[1]))+'</strong></div>'+graph+
    '<small>'+e(r.from)+'’–'+e(r.to)+'’ · '+e(r.source)+' · jogo '+e(r.sourceFixture)+' · '+r.points+' medições</small><small>'+e(time(r.fromAt))+' → '+e(time(r.toAt))+' (Bahia)</small></article>';
- }).join('')+'</div>','ss-dna');
+ }).join('')+'</div>'+dnaPlotMarkup(series,match,opts.detailState?.dnaPlotOpen),'ss-dna');
 }
 export function renderSport(match,opts={}){
  const selected=Object.hasOwn(SPORT_TABS,opts.tab)?opts.tab:'overview',x=view(match,opts),m=x.measured, xReplay=x.replay;

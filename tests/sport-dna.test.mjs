@@ -51,3 +51,14 @@ test('DNA visual gives measured delta and provenance, while scenarios never emit
  assert.match(view,/80’–85’ · 365scores · jogo 4908067 · 2 medições/);
  const s=renderSport(match,{tab:'scenarios',now,dnaSamples:h});assert.match(s,/Na janela de observação/);assert.doesNotMatch(s,/\d+%/);
 });
+test('time chart is only offered with three observed points and preserves a text table',()=>{
+ const a=m(80,[2,2],5),b=m(82,[2,3],3),c=m(85,[4,5]);
+ let h=retainDnaSamples([],a,{},now-300000);
+ h=retainDnaSamples(h,b,{},now-180000);h=retainDnaSamples(h,c,{},now);
+ const match={home:'Casa',away:'Fora',phase:'2H',minute:85,stats:{_matchintel:{measurement:c}}};
+ const render=dnaSamples=>renderSport(match,{tab:'overview',now,dnaSamples});
+ assert.match(render(h),/Ver medições no tempo · Escanteios/);
+ assert.match(render(h),/data-points="\[\[80,2,2\],\[82,2,3\],\[85,4,5\]\]"/);
+ assert.match(render(h),/<caption>Medições de Escanteios/);
+ assert.doesNotMatch(render(h.filter(x=>x.minute!==82)),/data-points=/);
+});
