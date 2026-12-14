@@ -117,3 +117,20 @@ test('installed Desk opens the new Central by default without changing its manif
  for(const search of ['', '?central=sem-cobertura', '?sport=2'])assert.equal(sportEnabled(search,{defaultEnabled:true}),true);
  for(const search of ['?sport=classic','?sport=false'])assert.equal(sportEnabled(search,{defaultEnabled:true}),false);
 });
+
+test('Radar searches only loaded fixtures by accent-insensitive team and competition tokens',async()=>{
+ const {radarSearchActive,searchSportFixtures}=await import('../public/sport-science.mjs');
+ const fixtures=[
+  {home:'São Paulo',away:'Bahia',competition:'Copa do Brasil'},
+  {home:'Vasco',away:'Atlético',competition:'Série A'},
+  {home:'Bahia de Feira',away:'Itabuna',competition:null}
+ ];
+ assert.equal(radarSearchActive(' × '),false);
+ assert.equal(radarSearchActive('são'),true);
+ assert.deepEqual(searchSportFixtures(fixtures,'bahia SAO'),[fixtures[0]]);
+ assert.deepEqual(searchSportFixtures(fixtures,'copa BRASIL'),[fixtures[0]]);
+ assert.deepEqual(searchSportFixtures(fixtures,'vasco série'),[fixtures[1]]);
+ assert.deepEqual(searchSportFixtures(fixtures,'bahia'),[fixtures[0],fixtures[2]]);
+ assert.equal(searchSportFixtures(fixtures,' '),fixtures);
+ assert.deepEqual(searchSportFixtures(fixtures,'desconhecido'),[]);
+});

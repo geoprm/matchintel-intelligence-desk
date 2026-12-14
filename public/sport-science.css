@@ -249,3 +249,10 @@ html.sport-science .ss-quick th,html.sport-science .ss-quick td{border:0!importa
 html.sport-science .ss-quick thead th{color:#b4cabd!important}
 html.sport-science .ss-quick tbody th{color:#eef8f0!important;text-transform:none!important;font-size:13px!important;letter-spacing:0!important}
 .ss-quick .ss-quick-reason{margin:7px 0 1px;color:#c4d8cc;font-size:12px}
+.sport-science .ss-fixture-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0 4px}
+.sport-science .ss-fixture-search label{display:grid;gap:5px;min-width:0;color:var(--ss-text);font-size:12px;font-weight:650}
+.sport-science .ss-fixture-search input{width:100%;min-width:0;height:44px;box-sizing:border-box;padding:7px 11px;font:inherit;font-size:16px;outline-offset:2px}
+.sport-science .ss-fixture-search input:focus-visible{outline:2px solid var(--ss-home)}
+.sport-science .ss-fixture-search button:disabled{opacity:.5}
+.sport-science .ss-search-feedback{margin:7px 0 4px;color:var(--ss-text)}
+.sport-science .ss-fixture-search input::-webkit-search-cancel-button{display:none}

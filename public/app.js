@@ -3,7 +3,7 @@ import {bindLocalQuestions} from "./sport-questions.mjs";
 import {retainDnaSamples,describeDna} from "./sport-dna.mjs";
 import {loadLiveDesk,fetchCloudFixtures,fetchFixtureMeasurement,fetchCloudAgenda,agendaOffset,canReadFixture,LIVE_STATS_FAILURE_MS} from "./central-live-source.mjs";
 import {renderCentral} from "./central-partida.mjs";
-import {renderSport,sportEnabled,bindSportTabs,groupSportAgenda,sportMatchCard,disposeDnaPlot,bindDnaPlot,bindGptHandoff} from "./sport-science.mjs";
+import {renderSport,sportEnabled,bindSportTabs,groupSportAgenda,radarSearchActive,searchSportFixtures,sportMatchCard,disposeDnaPlot,bindDnaPlot,bindGptHandoff} from "./sport-science.mjs";
 import {cases as centralCases} from "./central-replays.mjs";
 
 const SUPABASE_URL = "https://tkzfkkqcgmzqjfcokrws.supabase.co";
@@ -795,7 +795,30 @@ function positionCloudHome(){
 if(document.readyState==='complete')positionCloudHome();else document.addEventListener('DOMContentLoaded',positionCloudHome,{once:true});
 const cloudList={entries:[],upcoming:[],hasMore:false,seenAt:null,selected:null,error:false,busy:false,reported:null,attemptAt:0};
 let agendaPage={date:null,entries:[],next:null,busy:false,error:false,loaded:false};
-let sportRadarFilter='all';
+let sportRadarFilter='all', sportRadarQuery='';
+function radarSections(host){
+ let title=host.querySelector(':scope > [data-radar-title]'),body=host.querySelector(':scope > [data-radar-body]');
+ if(title&&body)return {title,body};
+ title=document.createElement('div');title.dataset.radarTitle='';
+ body=document.createElement('div');body.dataset.radarBody='';
+ const form=document.createElement('form');form.className='ss-fixture-search';form.setAttribute('role','search');
+ form.innerHTML='<label><span>Buscar partidas</span><input type="search" name="radar-q" maxlength="100" autocomplete="off" enterkeyhint="search" placeholder="Time ou competição"></label><button type="button" class="ss-control" data-radar-clear>Limpar</button>';
+ const input=form.querySelector('input'),clear=form.querySelector('button');
+ function setQuery(){
+  sportRadarQuery=input.value;
+  for(const peer of cloudHosts.flatMap(view=>Array.from(view.querySelectorAll('.ss-fixture-search input')))){
+   if(peer!==input)peer.value=sportRadarQuery;
+   peer.closest('form').querySelector('[data-radar-clear]').disabled=!sportRadarQuery;
+  }
+  renderCloudList();
+ }
+ input.value=sportRadarQuery;clear.disabled=!sportRadarQuery;
+ input.addEventListener('input',setQuery);
+ clear.addEventListener('click',()=>{input.focus({preventScroll:true});input.value='';setQuery();});
+ form.addEventListener('submit',event=>{event.preventDefault();input.blur();});
+ host.replaceChildren(title,form,body);
+ return {title,body};
+}
 const firstSeen=(rows,at=new Date().toISOString())=>rows.map(row=>({...row,agendaObservedAt:at}));
 const cloudClock=m=>m.phase==='HT'?'Intervalo':m.minute==null?'Ao vivo':m.minute+'’';
 const cloudScore=m=>m.home_score==null||m.away_score==null?'—':m.home_score+' × '+m.away_score;
@@ -808,16 +831,26 @@ function renderCloudList(){
   const wasAgenda=keepFocus&&focus.hasAttribute('data-cloud-agenda');
   const home=Boolean(host.closest('#home')), filter=sport&&!home?sportRadarFilter:'all';
   const activeFilter=keepFocus?focus.dataset.ssRadar:null;
-  const entries=filter==='agenda'?[]:sport&&home?cloudList.entries.slice(0,6):cloudList.entries;
-  const future=filter==='live'?[]:cloudAgendaRows();
+  const searching=sport&&radarSearchActive(sportRadarQuery);
+  const entries=filter==='agenda'?[]:searching?searchSportFixtures(cloudList.entries,sportRadarQuery):sport&&home?cloudList.entries.slice(0,6):cloudList.entries;
+  const agendaRows=filter==='live'?[]:cloudAgendaRows();
+  const future=searching?searchSportFixtures(agendaRows,sportRadarQuery):agendaRows;
+  const searchFeedback=searching?'<p class="central-cloud-note ss-search-feedback" role="status">'+
+   (entries.length+future.length?(filter==='all'?entries.length+' ao vivo · '+future.length+' na agenda.':filter==='live'?entries.length+' ao vivo.':future.length+' na agenda.'):'Nenhuma partida encontrada neste filtro.')+
+   ' Busca nos jogos já carregados.</p>':'';
   const filters=sport&&!home?'<div class="ss-radar-controls" aria-label="Filtrar partidas">'+[['all','Todas'],['live','Ao vivo'],['agenda','Agenda']].map(([key,label])=>'<button type="button" class="ss-control" data-ss-radar="'+key+'" aria-pressed="'+(filter===key)+'">'+label+'</button>').join('')+'</div>':'';
   const cards=entries.map((m,i)=>sport?sportMatchCard(m,i,{featured:home&&i===0,stale:cloudList.error,score:cloudScore(m),clock:cloudClock(m)}):'<button type="button" data-cloud-match="'+i+'" data-cloud-key="'+esc(m.match_key)+'"><span><b>'+esc(m.home)+'</b><b>'+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><span class="central-cloud-score"><b>'+esc(cloudScore(m))+'</b><small>'+esc(cloudClock(m))+(m.provisional?' · provisório':'')+'</small></span></button>').join('');
   host.classList.toggle('ss-home-radar',sport&&home);
-  host.innerHTML='<div class="central-cloud-title"><div><h2>'+(sport?(home?'Ao vivo':'Radar de partidas'):'Jogos ao vivo')+'</h2>'+(sport?'':'<span>Live Intelligence na nuvem · sem Gateway</span>')+'</div><button type="button" data-cloud-reload '+(cloudList.busy?'aria-disabled="true"':'')+'>Atualizar</button></div>'+filters+
-   '<p class="central-cloud-note" role="status">'+(cloudList.error?(cloudList.entries.length?'Conexão instável. Mostrando a última lista recebida.':'Não foi possível consultar a nuvem. Tente atualizar.'):(cloudList.busy&&!cloudList.entries.length?'Buscando partidas…':cloudList.entries.length?(cloudList.reported??cloudList.entries.length)+' ao vivo no feed'+(filter==='agenda'?' · mostrando agenda':' · '+entries.length+' exibido(s)'):cloudList.reported?'O feed informa '+cloudList.reported+' partidas ao vivo, mas nenhuma veio nesta resposta.':'Nenhum jogo ao vivo no feed neste momento.'))+'</p>'+
+  const heading='<div class="central-cloud-title"><div><h2>'+(sport?(home?'Ao vivo':'Radar de partidas'):'Jogos ao vivo')+'</h2>'+(sport?'':'<span>Live Intelligence na nuvem · sem Gateway</span>')+'</div><button type="button" data-cloud-reload '+(cloudList.busy?'aria-disabled="true"':'')+'>Atualizar</button></div>';
+  const content=filters+searchFeedback+
+   (searching&&!cloudList.error&&!cloudList.busy?'':'<p class="central-cloud-note" role="status">'+(cloudList.error?(cloudList.entries.length?'Conexão instável. Mostrando a última lista recebida.':'Não foi possível consultar a nuvem. Tente atualizar.'):(cloudList.busy&&!cloudList.entries.length?'Buscando partidas…':cloudList.entries.length?(cloudList.reported??cloudList.entries.length)+' ao vivo no feed'+(filter==='agenda'?' · mostrando agenda':' · '+entries.length+' exibido(s)'):cloudList.reported?'O feed informa '+cloudList.reported+' partidas ao vivo, mas nenhuma veio nesta resposta.':'Nenhum jogo ao vivo no feed neste momento.'))+'</p>')+
    (cloudList.seenAt?'<small class="central-cloud-note">Lista consultada às '+cloudList.seenAt.toLocaleTimeString('pt-BR',{timeZone:'America/Bahia',hour:'2-digit',minute:'2-digit'})+' (Bahia).'+(sport?'':' Não é o horário das estatísticas.')+'</small>':'')+
    (sport&&cloudList.error?'<div class="ss-state" role="status"><strong>'+(cloudList.seenAt?'Última lista recebida; pode estar antiga.':'Sem feed atualizado.')+'</strong><p>Placar e estatísticas antigas não são dados ao vivo. O histórico continua separado.</p><button type="button" class="ss-control" data-ss-history>Ver histórico</button></div>':'')+
-   '<div class="central-cloud-games">'+cards+'</div>'+(sport&&home&&cloudList.entries.length>6?'<button type="button" class="ss-control" data-ss-live>Abrir radar completo</button>':'')+(filter==='live'?'':renderCloudAgenda(future));
+   '<div class="central-cloud-games">'+cards+'</div>'+(sport&&home&&!searching&&cloudList.entries.length>6?'<button type="button" class="ss-control" data-ss-live>Abrir radar completo</button>':'')+(filter==='live'?'':renderCloudAgenda(future,searching));
+  if(sport){
+   const {title,body}=radarSections(host);
+   title.innerHTML=heading;body.innerHTML=content;
+  }else host.innerHTML=heading+content;
   host.querySelectorAll('[data-ss-radar]').forEach(button=>button.onclick=()=>{sportRadarFilter=button.dataset.ssRadar;renderCloudList();});
   host.querySelector('[data-ss-live]')?.addEventListener('click',()=>nav("live"));
   host.querySelector('[data-ss-history]')?.addEventListener('click',()=>nav("history"));
@@ -854,11 +887,11 @@ function cloudAgendaRows(){
  let rows=[...new Map([...agendaPage.entries,...cloudList.upcoming].map(m=>[m.fixtureId,m])).values()].filter(m=>!knownLive.has(m.fixtureId)&&(!m.kickoff||Date.parse(m.kickoff)>Date.now()-(sport?90*60000:0))).sort((a,b)=>(a.kickoff?Date.parse(a.kickoff):Infinity)-(b.kickoff?Date.parse(b.kickoff):Infinity)||0);
  return sport?groupSportAgenda(rows):rows;
 }
-function renderCloudAgenda(rows){
+function renderCloudAgenda(rows,searching=false){
  if(!cloudList.seenAt)return '';
  const kickoff=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Bahia',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
  const note=agendaPage.error?'Não foi possível carregar mais jogos da agenda.':cloudList.error?'Última agenda recebida; pode estar desatualizada.':cloudList.hasMore?'Recorte do feed. Outros jogos podem não estar nesta lista.':'Partidas agendadas que a fonte retornou.';
- return '<section class="central-agenda"><h3 tabindex="-1">'+(sport?'Agenda · pré-jogo':'A seguir')+'</h3><small role="status">'+note+'</small>'+(rows.length?'<ul>'+rows.map(m=>sport?'<li class="ss-pre-row"><button type="button" class="ss-pre-open" data-ss-pre-key data-cloud-key="'+esc(agendaKey(m))+'"><span><b>'+esc(m.home)+' × '+esc(m.away)+'</b><small>'+esc(m.competition||'Competição não informada')+'</small><time'+(m.kickoff?' datetime="'+esc(m.kickoff)+'"':'')+'>'+esc(agendaKickoff(m.kickoff))+(m.kickoff?' (Bahia)':'')+'</time>'+(m.kickoff&&Date.parse(m.kickoff)<=Date.now()?'<small>Início não confirmado</small>':'')+'</span><span class="ss-analyze"><i aria-hidden="true">↗</i> Prévia</span></button></li>':'<li><span><b>'+esc(m.home)+' × '+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><time'+(m.kickoff?' datetime="'+esc(m.kickoff)+'"':'')+'>'+esc(m.kickoff?kickoff.format(new Date(m.kickoff))+' (Bahia)':'Horário não informado')+'</time></li>').join('')+'</ul>':'<p>Nenhuma partida futura neste recorte.</p>')+(nextAgendaPage()!=null?'<button type="button" data-cloud-agenda aria-disabled="'+agendaPage.busy+'">'+(agendaPage.busy?'Buscando na nuvem…':agendaPage.loaded?'Ver mais jogos da agenda':'Buscar próximos jogos')+'</button>':'')+'</section>';
+ return '<section class="central-agenda"><h3 tabindex="-1">'+(sport?'Agenda · pré-jogo':'A seguir')+'</h3><small role="status">'+note+'</small>'+(rows.length?'<ul>'+rows.map(m=>sport?'<li class="ss-pre-row"><button type="button" class="ss-pre-open" data-ss-pre-key data-cloud-key="'+esc(agendaKey(m))+'"><span><b>'+esc(m.home)+' × '+esc(m.away)+'</b><small>'+esc(m.competition||'Competição não informada')+'</small><time'+(m.kickoff?' datetime="'+esc(m.kickoff)+'"':'')+'>'+esc(agendaKickoff(m.kickoff))+(m.kickoff?' (Bahia)':'')+'</time>'+(m.kickoff&&Date.parse(m.kickoff)<=Date.now()?'<small>Início não confirmado</small>':'')+'</span><span class="ss-analyze"><i aria-hidden="true">↗</i> Prévia</span></button></li>':'<li><span><b>'+esc(m.home)+' × '+esc(m.away)+'</b><small>'+esc(m.competition||'')+'</small></span><time'+(m.kickoff?' datetime="'+esc(m.kickoff)+'"':'')+'>'+esc(m.kickoff?kickoff.format(new Date(m.kickoff))+' (Bahia)':'Horário não informado')+'</time></li>').join('')+'</ul>':'<p>'+(searching?'Nenhum pré-jogo carregado corresponde à busca.':'Nenhuma partida futura neste recorte.')+'</p>')+(nextAgendaPage()!=null?'<button type="button" data-cloud-agenda aria-disabled="'+agendaPage.busy+'">'+(agendaPage.busy?'Buscando na nuvem…':agendaPage.loaded?'Ver mais jogos da agenda':'Buscar próximos jogos')+'</button>':'')+'</section>';
 }
 
 let cloudDetail=null,detailFetch=null,detailRetryAfter=0;

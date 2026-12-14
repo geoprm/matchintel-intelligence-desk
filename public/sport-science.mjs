@@ -202,6 +202,17 @@ export function bindSportTabs(node,choose){
 
 // Display-only grouping: no change to fixture IDs or analytical inputs.
 const agendaToken=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+export function radarSearchActive(query){
+ return Boolean(agendaToken(String(query??'').slice(0,100)));
+}
+export function searchSportFixtures(rows,query){
+ const tokens=agendaToken(String(query??'').slice(0,100)).split(' ').filter(Boolean);
+ if(!tokens.length)return rows;
+ return rows.filter(row=>{
+  const text=agendaToken([row.home,row.away,row.competition].filter(Boolean).join(' '));
+  return tokens.every(token=>text.includes(token));
+ });
+}
 export function groupSportAgenda(rows){
  const seen=new Set();
  const key=row=>{
