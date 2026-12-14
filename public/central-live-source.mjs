@@ -57,7 +57,7 @@ export async function fetchCloudAgenda(offset,fetcher=fetch){
 }
 
 const allowedSources=new Set(['365scores','espn','bbc','fotmob','sportmonks','api-football']);
-const fieldMap={shots:'shots',shotsOnTarget:'sot',shotsOffTarget:'offTarget',blockedShots:'blocked',corners:'corners',possession:'possession',xg:'xg',redCards:'redCards'};
+const fieldMap={shots:'shots',shotsOnTarget:'sot',shotsOffTarget:'offTarget',blockedShots:'blocked',corners:'corners',possession:'possession',xg:'xg',redCards:'redCards',yellowCards:'yellowCards',offsides:'offsides',attacks:'attacks'};
 function inRange(n,key){return n===null||(typeof n==='number'&&n>=0&&Number.isFinite(n)&&(key==='possession'?n<=100:key==='xg'?true:Number.isInteger(n)));}
 export function readCloudMeasurement(data,match,now=Date.now()){
  if(data?.mode!=='live'||data.simulated!==false||!Array.isArray(data.evidence?.snapshots))return {reason:'O motor não confirmou uma leitura real.'};

@@ -1,0 +1,8 @@
+# Sport Science 10 — finalizações e cobertura
+
+O caso reportado foi Metropolitan FA × Academia Quintana. No recorte mostrado pelo usuário, aos 83’, havia escanteios 1 × 7 e posse 36% × 64%, mas não finalizações ou chutes no alvo. Uma consulta independente da mesma partida aos 86’, 13/12/2026 às 23:12:55 (Bahia), confirmou que o feed publicou só o ID 365scores 4908067 e que o snapshot retornou posse, escanteios, ataques, impedimentos, amarelos e vermelhos, sem chutes ou xG. Não foi um zero nem um defeito de formatação. A fonte não entregava eventos de chute; não é possível reconstruir a hora de um chute a partir dos totais.
+
+- Estatísticas tem uma seção de finalizações, no alvo, fora do alvo, bloqueios, xG e taxa por time. A taxa exige que numerador e denominador venham da mesma fonte, ID, tempo e instante. Zero no alvo sobre chutes medidos é 0%; zero finalizações não tem taxa.
+- Consultas locais aceitam “chutes a gol”, “chutes no alvo” e “finalizações”. Perguntas sobre o minuto de um chute explicam que a lista de eventos não está disponível. O texto não é enviado nem mantido.
+- A aplicação aproveita agora ataques (contagem do provedor, não sinônimo de pressão), amarelos e impedimentos quando o feed existente os entrega com escopo da partida e identificação válida. O rastreio conserva fonte e instante.
+- Não há nova chamada, nova fonte, contratação ou alteração em produção. Para recuperar finalizações em ligas com cobertura fraca, é necessário um provedor autorizado que de fato entregue chutes e um vínculo exato com a partida. Não misturar contagens de dois provedores para inferir uma taxa.

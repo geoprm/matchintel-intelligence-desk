@@ -1,8 +1,9 @@
+import {shotProfile} from "./sport-shots.mjs";
 import {TOPICS} from "./sport-questions.mjs";
 import {readMatch} from "./sport-reading.mjs";
 import {gptReading} from "./sport-gpt.mjs";
 import {describeDna,DNA_FIELDS,scenarioStages} from "./sport-dna.mjs";
-import {fields,measurement,onTargetRate} from './central-measurement.mjs';
+import {fields,measurement} from './central-measurement.mjs';
 
 export const SPORT_TABS={overview:'Visão geral',stats:'Estatísticas',pitch:'Campo',scenarios:'Cenários',evidence:'Evidências'};
 export const sportEnabled=search=>new URLSearchParams(search).get('sport')==='2';
@@ -41,6 +42,13 @@ function card(title,body,cls=''){
  return '<section class="ss-card '+cls+'"><h3>'+e(title)+'</h3>'+body+'</section>';
 }
 function openTab(tab,label){return '<button type="button" class="ss-control" data-ss-open="'+tab+'">'+e(label)+'</button>';}
+function shotsCard(match,opts){
+ const profile=shotProfile(match,opts);
+ const numbers='<div class="ss-shot-grid">'+profile.rows.map(r=>'<div><span>'+e(r.label)+'</span><b>'+e(num(r.pair?.[0],r.field))+' × '+e(num(r.pair?.[1],r.field))+'</b><small>'+e(r.reason||r.source+' · '+time(r.at)+' (Bahia)')+'</small></div>').join('')+'</div>';
+ const precision=profile.accuracy.map((a,i)=>'<div><b>'+e(i?match.away:match.home)+'</b><span>'+e(a.value==null?'—':fmt.format(a.value)+'%')+'</span><small>'+e(a.value==null?a.reason:a.on+' no alvo em '+a.count+' finalizações · '+a.source+' · '+time(a.at)+' (Bahia)')+'</small></div>').join('');
+ return card('Finalizações','<p>'+(profile.coverage?'Totais acumulados, casa × fora. Não mostram o minuto de cada chute.':'Sem cobertura de finalizações nesta leitura. — significa dado ausente, não zero.')+'</p>'+numbers+
+  '<h4>Chutes no alvo / total de finalizações</h4><div class="ss-shot-grid">'+precision+'</div>'+openTab('evidence','Conferir fontes'),'ss-shots');
+}
 function questionsCard(){
  return card('Pergunte sobre a partida','<p id="ss-question-privacy">A pergunta é processada neste navegador. O MatchIntel não envia nem guarda o texto. Os dados do jogo continuam vindo do feed.</p>'+
  '<div class="ss-question-topics" aria-label="Assuntos disponíveis">'+Object.entries(TOPICS).map(([id,label])=>'<button type="button" class="ss-control" data-local-topic="'+id+'" aria-pressed="false">'+e(label)+'</button>').join('')+'</div>'+
@@ -126,10 +134,14 @@ export function renderSport(match,opts={}){
  const mode=opts.detailState?.autoMode;
  const cadence=opts.detailState?'<small class="ss-cadence">'+e(mode==='manual'?'Atualização manual: economia de dados.':mode==='paused'||match.phase==='HT'?'Atualização automática pausada.':'Atualização automática com a partida aberta.')+'</small>':'';
  const manual=opts.detailState?'<button id="central-refresh-stats" type="button" class="ss-control" aria-disabled="'+Boolean(busy)+'">Atualizar estatísticas</button>':'';
- const rate=onTargetRate(x.raw,m.fieldMeta);
+
  const stages=xReplay?{}:scenarioStages({...match,provisional:opts.provisional??match.provisional,listStatus:opts.listStatus});
  let body;
- if(selected==='stats')body=card('Comparação do jogo','<p>Totais do jogo disponíveis na fonte. Sem recorte confirmado por tempo.</p><div class="ss-metrics">'+Object.keys(fields).map(id=>metric(x,id)).join('')+'</div>')+card('Chutes no alvo','<p>'+(rate.value==null?'— · '+e(rate.reason):'<strong>'+e(fmt.format(rate.value))+'%</strong> · '+e(rate.target)+' no alvo em '+e(rate.total)+' finalizações. Taxa observada, não é previsão.')+'</p>');
+ if(selected==='stats'){
+  const liveDetail=opts.detailState&&!xReplay;
+  const rest=Object.keys(fields).filter(id=>!liveDetail||!['shots','sot','offTarget','blocked','xg'].includes(id));
+  body=(xReplay?'':shotsCard(match,opts))+card(liveDetail?'Posse, escanteios e disciplina':'Comparação do jogo','<p>Totais do jogo disponíveis na fonte. A contagem de ataques depende do provedor e não mede pressão por si só.</p><div class="ss-metrics">'+rest.map(id=>metric(x,id)).join('')+'</div>');
+ }
  else if(selected==='pitch')body=card('Campo inteligente','<div class="ss-state"><strong>Mapa indisponível nesta leitura</strong><p>A fonte não entregou coordenadas validadas para desenhar finalizações. Os totais continuam em Estatísticas.</p>'+openTab('stats','Ver estatísticas')+'</div>');
  else if(selected==='scenarios')body=card('Cenários da partida','<div class="ss-state"><strong>Sem estimativa validada nesta leitura</strong><p>O motor não forneceu aqui uma estimativa com versão, dados e validade confirmados. Nenhum percentual ou alerta foi gerado pela interface.</p></div>')+card('Perguntas esportivas','<div class="ss-scenarios">'+scenarios.map(([id,q,h])=>'<article><div><b>'+e(q)+'</b><strong>—</strong></div><p>'+e(h)+'</p><small>'+e(stages[id]??'Sem previsão publicada')+'</small></article>').join('')+'</div>'+openTab('evidence','Ver evidências'));
  else if(selected==='evidence')body=evidence(x,opts,match);

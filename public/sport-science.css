@@ -205,3 +205,9 @@ html.sport-science[data-today-desk] .topbar .brand h1{font-size:19px!important;l
 .sport-science:has(#home.active) #p23ContingencyBanner{display:none!important}
 .sport-science .central-agenda li.ss-pre-row{margin:0;padding:0}
 .sport-science .central-agenda ul{padding-inline:0!important;margin-inline:0!important}
+.ss-shots{margin-bottom:12px}
+.ss-shot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:7px;margin:8px 0 12px}
+.ss-shot-grid>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;padding:10px;background:var(--ss-raise);border:1px solid var(--ss-line);border-radius:11px}
+.ss-shot-grid>div>b,.ss-shot-grid>div>span{font-size:14px;font-weight:650}
+.ss-shot-grid>div>small{color:var(--ss-muted)}
+.ss-shots h4{margin:8px 0 0}

@@ -1,8 +1,9 @@
 // Pure local dispatcher: no network, weights, telemetry, prompt storage or generated facts.
+import {shotProfile} from './sport-shots.mjs';
 import {readMatch} from './sport-reading.mjs';
 import {scenarioStages} from './sport-dna.mjs';
 export const TOPICS=Object.freeze({
- watch:'O que observar agora?',corners:'Escanteios',pace:'Pressão recente',
+ watch:'O que observar agora?',corners:'Escanteios',pace:'Pressão recente',shots:'Finalizações',
  goals:'Gols',coverage:'Cobertura',score:'Placar'
 });
 const normalize=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -14,9 +15,12 @@ export function questionTopic(input){
  if(/^(o )?que (eu )?(devo )?(observar|acompanhar|olhar|vigiar|olho|vejo)( (agora|no fim|nesta partida|neste jogo))?$|^quais sinais (eu )?(devo )?(acompanhar|olhar)( agora)?$/.test(q))found.push('watch');
  if(/\b(escanteios?|corners?|tiros? de canto)\b/.test(q))found.push('corners');
  if(/\b(pression\w*|pressao|ritmo|cresceu|crescendo|apertando)\b/.test(q))found.push('pace');
- if(/\b(gols?|gol tardio|over 1 5|plus 1 5|mais de 1 5)\b/.test(q))found.push('goals');
+ const shots=/\b(chut\w*|finaliz\w*|remates?)\b/.test(q)||/^(quantos? |quem )?no alvo$/.test(q);
+ if(shots)found.push(/\b(quando|em que minuto|em qual minuto|qual minuto)\b/.test(q)?'shotEvents':'shots');
+ const goalsQuestion=q.replace(/\b(?:ao|a|no|pro|para o|contra o|em direcao ao) gol\b/g,'');
+ if(/\b(gols?|gol tardio|over 1 5|plus 1 5|mais de 1 5)\b/.test(shots?goalsQuestion:q))found.push('goals');
  if(/\b(cobertura|fonte|fontes|confiavel|medicao|dados faltando|sem dados|onde vieram|de onde (vem|veio))\b/.test(q))found.push('coverage');
- if(/\b(placar|empatado|empate|ganhando|vencendo|minuto|minutagem)\b/.test(q)||/^quanto ta( o jogo)?$|^como ta o jogo$/.test(q))found.push('score');
+ if(/\b(placar|empatado|empate|ganhando|vencendo|minutagem)\b/.test(q)||(!shots&&/\bminuto\b/.test(q))||/^quanto ta( o jogo)?$|^como ta o jogo$/.test(q))found.push('score');
  // No silent choice between competing questions.
  return found.length===1?found[0]:null;
 }
@@ -29,6 +33,7 @@ const observation=r=>r.label+': '+pair(r.pair,r.field)+' (casa × fora). '+r.sou
 const interval=d=>d.from+'’–'+d.to+'’: '+pair(d.delta,d.field)+' a mais (casa × fora). '+d.source+', jogo '+d.sourceFixture+', '+time(d.fromAt)+' → '+time(d.toAt)+' (Bahia).';
 const noForecast='Sem probabilidade validada para este cenário.';
 export function answerTopic(topic,match,opts={}){
+ if(topic==='shotEvents')return 'A Central tem totais acumulados, não tem o registro individual das finalizações. Sem esse registro não dá para dizer em qual minuto saiu cada chute.';
  if(!Object.hasOwn(TOPICS,topic))return 'Não identifiquei uma pergunta que esta leitura possa responder. Escolha um dos assuntos acima.';
  const r=readMatch(match,opts);
  const stage=scenarioStages({...match,listStatus:opts.listStatus,provisional:opts.provisional||match.provisional});
@@ -42,6 +47,14 @@ export function answerTopic(topic,match,opts={}){
  if(topic==='coverage'){
   if(r.state!=='ready')return r.reason;
   return r.rows.length+' campo(s) rastreável(is) agora. '+r.rows.map(observation).join(' ')+(r.gaps.length?' Sem cobertura completa: '+r.gaps.map(g=>g.label+' ('+g.reason+')').join('; ')+'.':'');
+ }
+ if(topic==='shots'){
+  const shot=shotProfile(match,opts),present=shot.rows.filter(row=>row.pair);
+  const delta=r.recent?.filter(x=>['shots','sot'].includes(x.field))??[];
+  return [(present.length?present.map(observation).join(' '):'As fontes desta leitura não trouxeram finalizações verificáveis.'),
+   shot.rows.some(row=>['shots','sot'].includes(row.field)&&!row.pair)?'Um traço quer dizer que o campo não foi informado, não que ninguém chutou.':'',
+   delta.length?delta.map(x=>(x.field==='sot'?'No alvo: ':'Finalizações: ')+interval(x)).join(' '):'Sem sequência comparável para medir variação recente de chutes.',
+   'Totais não informam o minuto de cada chute.'].filter(Boolean).join(' ');
  }
  if(topic==='corners'){
   const row=r.rows?.find(x=>x.field==='corners'),d=r.recent?.find(x=>x.field==='corners');

@@ -2,7 +2,7 @@
 import {fields,measurement} from './central-measurement.mjs';
 import {describeDna,scenarioStages} from './sport-dna.mjs';
 
-const core=['sot','shots','corners','xg','possession','redCards'];
+const core=['sot','shots','corners','xg','possession','redCards','yellowCards','offsides','attacks'];
 const validPhase=(phase,period)=>phase==='HT'?period==='1H':['1H','2H'].includes(phase)&&phase===period;
 const complete=pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite);
 export function readMatch(match,{now=Date.now(),listStatus=null,replay=null,dnaSamples=[],provisional=false}={}){

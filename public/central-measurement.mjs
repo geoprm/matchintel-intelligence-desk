@@ -1,5 +1,5 @@
 export const TTL=180000;
-export const fields={shots:'Finalizações',sot:'No alvo',offTarget:'Fora do alvo',blocked:'Chutes bloqueados',corners:'Escanteios',possession:'Posse',xg:'xG',redCards:'Vermelhos'};
+export const fields={shots:'Finalizações',sot:'No alvo',offTarget:'Fora do alvo',blocked:'Chutes bloqueados',corners:'Escanteios',possession:'Posse',xg:'xG',redCards:'Vermelhos',yellowCards:'Amarelos',offsides:'Impedimentos',attacks:'Ataques (contagem da fonte)'};
 export const indexes=[['IPO','Pressão ofensiva','Faltam medições recentes em sequência e escala calibrada.'],['IGP','Gol provável','Faltam séries recentes e validação do índice.'],['ITP','Transição e progressão','Faltam eventos de recuperação e progressão.'],['PCE','Eficiência da posse','Faltam sequências de posse com desfecho.'],['PGO','Probabilidade de gol','Faltam horizonte definido e modelo calibrado fora da amostra.']];
 function number(v){if(typeof v==='string'&&/^\s*\d+(?:[.,]\d+)?%?\s*$/.test(v))v=Number(v.trim().replace('%','').replace(',','.'));return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null}
 export function measuredPair(pair){if(!Array.isArray(pair)||pair.length!==2)return null;const [h,a]=pair.map(number);return h===null&&a===null?null:[h,a]}
